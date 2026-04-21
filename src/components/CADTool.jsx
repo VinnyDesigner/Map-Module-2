@@ -51,12 +51,12 @@ const btnPrimary = (disabled) => ({
   gap: '8px',
   fontSize: '14px',
   fontWeight: 500,
-  background: disabled ? '#FCA5A5' : DS.primary,
+  background: disabled ? '#FCA5A5' : '#EF4444',
   color: '#FFFFFF',
   border: 'none',
   borderRadius: '8px',
   cursor: disabled ? 'not-allowed' : 'pointer',
-  width: '100%',
+  padding: '0 20px',
   transition: 'all 0.2s',
 });
 
@@ -68,12 +68,12 @@ const btnSecondary = {
   gap: '8px',
   fontSize: '14px',
   fontWeight: 500,
-  background: '#FFFFFF',
-  color: DS.textLabel,
-  border: `1px solid ${DS.border}`,
+  background: '#F3F4F6',
+  color: '#374151',
+  border: '1px solid #E5E7EB',
   borderRadius: '8px',
   cursor: 'pointer',
-  width: '100%',
+  padding: '0 20px',
   transition: 'all 0.2s',
 };
 
@@ -255,17 +255,24 @@ export default function CADTool({ view }) {
   };
 
   /* ── Validation badge ───────────────────────────────────────── */
-  const Badge = ({ ok, label }) => (
+  /* ── Validation Item Row ─────────────────────────────────────── */
+  const ValidationRow = ({ ok, label, value }) => (
     <div style={{
-      display: 'flex', alignItems: 'center', gap: '8px',
-      padding: '8px 12px', borderRadius: '8px',
-      background: ok ? DS.successLight : DS.primaryLight,
-      border: `1px solid ${ok ? DS.success : DS.primary}`,
-      fontSize: '13px', fontWeight: 500,
-      color: ok ? '#15803D' : DS.primary,
+      display: 'flex', 
+      alignItems: 'center', 
+      gap: '12px',
+      padding: '10px 12px',
+      borderRadius: '8px',
+      background: ok ? 'transparent' : '#FEF2F2',
+      transition: 'all 0.2s'
     }}>
-      {ok ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
-      {label}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '20px' }}>
+        {ok ? <CheckCircle2 size={18} color="#10B981" /> : <XCircle size={18} color="#EF4444" />}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: ok ? DS.textPrimary : '#EF4444' }}>{label}</span>
+        <span style={{ fontSize: '12px', color: ok ? DS.textSecondary : '#EF4444', opacity: 0.8 }}>{value}</span>
+      </div>
     </div>
   );
 
@@ -280,34 +287,6 @@ export default function CADTool({ view }) {
         {/* ── IDLE: UPLOAD ZONE ──────────────────────────────── */}
         {(stage === 'idle' || stage === 'error') && (
           <>
-            {/* Supported Formats Info */}
-            <div style={{ ...card, marginBottom: '12px' }}>
-              <button
-                onClick={() => setExpandInfo(v => !v)}
-                style={{ ...btnSecondary, justifyContent: 'space-between', border: 'none', background: 'transparent', padding: 0, marginBottom: expandInfo ? '12px' : 0 }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>
-                  <Info size={15} color={DS.info} /> Supported CAD Formats
-                </div>
-                {expandInfo ? <ChevronDown size={15} color={DS.textSecondary} /> : <ChevronRight size={15} color={DS.textSecondary} />}
-              </button>
-              {expandInfo && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  {[
-                    { ext: '.DWG', desc: 'AutoCAD Drawing (v2013–2023)' },
-                    { ext: '.DGN', desc: 'MicroStation Design File' },
-                    { ext: '.DXF', desc: 'Drawing Exchange Format' },
-                  ].map(f => (
-                    <div key={f.ext} style={{ display: 'flex', gap: '10px', padding: '8px 10px', background: DS.bgSecondary, borderRadius: '8px', fontSize: '13px' }}>
-                      <span style={{ fontWeight: 700, color: DS.info, width: '38px', flexShrink: 0 }}>{f.ext}</span>
-                      <span style={{ color: DS.textSecondary }}>{f.desc}</span>
-                    </div>
-                  ))}
-                  <div style={{ fontSize: '12px', color: DS.textSecondary, marginTop: '4px' }}>Max file size: 50 MB</div>
-                </div>
-              )}
-            </div>
-
             {/* Errors */}
             {errors.length > 0 && (
               <div style={{ ...card, background: DS.primaryLight, borderColor: DS.primary, marginBottom: '12px' }}>
@@ -343,10 +322,10 @@ export default function CADTool({ view }) {
               <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary, marginBottom: '4px' }}>
                 Drop CAD file here
               </div>
-              <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '12px' }}>
+              <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '16px' }}>
                 .dwg · .dgn · .dxf — up to 50 MB
               </div>
-              <button style={{ ...btnPrimary(false), width: 'auto', padding: '0 20px' }}>
+              <button style={{ ...btnPrimary(false), width: 'auto', padding: '0 24px', margin: '0 auto' }}>
                 Browse Files
               </button>
             </div>
@@ -372,7 +351,27 @@ export default function CADTool({ view }) {
         {/* ── VALIDATED: PRE-PROCESS ─────────────────────────── */}
         {stage === 'validated' && validation && (
           <>
-            <div style={{ ...card, background: DS.infoLight, borderColor: DS.info, marginBottom: '12px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+            {/* Success Summary Message */}
+            {validation.errors.length === 0 && (
+              <div style={{
+                background: '#ECFDF5',
+                border: '1px solid #10B981',
+                borderRadius: '8px',
+                padding: '12px 16px',
+                marginBottom: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}>
+                <CheckCircle2 size={18} color="#10B981" />
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#065F46' }}>All validations passed</span>
+                  <span style={{ fontSize: '12px', color: '#047857' }}>Your CAD file is ready to load</span>
+                </div>
+              </div>
+            )}
+
+            <div style={{ ...card, background: DS.infoLight, borderColor: DS.info, marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
               <FileText size={18} color={DS.info} style={{ flexShrink: 0, marginTop: '1px' }} />
               <div>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#1E40AF', marginBottom: '2px' }}>{file?.name}</div>
@@ -382,18 +381,23 @@ export default function CADTool({ view }) {
               </div>
             </div>
 
-            <div style={card}>
-              <div style={sectionTitle}><CheckCircle2 size={15} color={DS.success} /> Validation Results</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <Badge ok={validation.format}  label="File Format — Supported" />
-                <Badge ok={validation.crs}     label="Coordinate System — Valid (WGS 1984)" />
-                <Badge ok={validation.naming}  label="Layer Naming — Compliant" />
+            <div style={{ ...card, padding: '8px 4px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <ValidationRow ok={validation.format} label="File Format" value={validation.format ? "Supported Format" : "Unsupported Format"} />
+                <ValidationRow ok={validation.crs} label="Coordinate System" value={validation.crs ? "Valid (WGS 1984)" : "Invalid CRS"} />
+                <ValidationRow ok={validation.naming} label="Layer Naming" value={validation.naming ? "Compliant" : "Non-compliant naming detected"} />
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button style={btnSecondary} onClick={handleReset}><RotateCcw size={15} /> Reset</button>
-              <button style={btnPrimary(false)} onClick={handleProcess}><Layers size={15} /> Load to Map</button>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
+              <button style={btnSecondary} onClick={handleReset}>Reset</button>
+              <button 
+                style={btnPrimary(validation.errors.length > 0)} 
+                onClick={handleProcess}
+                disabled={validation.errors.length > 0}
+              >
+                Load to Map
+              </button>
             </div>
           </>
         )}

@@ -27,9 +27,9 @@ const tabBtn = (active) => ({
   padding: '0 20px',
   fontSize: '14px',
   fontWeight: 500,
-  background: active ? DS.primary : DS.bgSecondary,
+  background: active ? DS.primary : '#FFFFFF',
   color: active ? '#FFFFFF' : DS.textSecondary,
-  border: 'none',
+  border: active ? `1px solid ${DS.primary}` : `1px solid ${DS.border}`,
   cursor: 'pointer',
   transition: 'all 0.15s ease',
   display: 'flex',
@@ -498,25 +498,27 @@ export default function DrawTool({ view }) {
                 <div style={{ fontSize: '14px', color: DS.textSecondary }}>No drawings managed yet.</div>
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                 <thead>
                   <tr style={{ background: '#F0F9FF' }}>
-                    <th style={{ ...tableHeader, width: '40px' }}>
-                      <input 
-                        type="checkbox" 
-                        style={{ accentColor: DS.primary }} 
-                        onChange={e => {
-                          const checked = e.target.checked;
-                          const next = {};
-                          if (checked) drawings.forEach(d => next[d.id] = true);
-                          setSelectedDrawings(next);
-                        }}
-                        checked={drawings.length > 0 && Object.keys(selectedDrawings).length === drawings.length}
-                      />
+                    <th style={{ ...tableHeader, width: 'auto', paddingLeft: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <input 
+                          type="checkbox" 
+                          style={{ accentColor: DS.primary, margin: 0 }} 
+                          onChange={e => {
+                            const checked = e.target.checked;
+                            const next = {};
+                            if (checked) drawings.forEach(d => next[d.id] = true);
+                            setSelectedDrawings(next);
+                          }}
+                          checked={drawings.length > 0 && Object.keys(selectedDrawings).length === drawings.length}
+                        />
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Name</span>
+                      </div>
                     </th>
-                    <th style={tableHeader}>Name</th>
-                    <th style={{ ...tableHeader, textAlign: 'center' }}>Symbol</th>
-                    <th style={{ ...tableHeader, textAlign: 'right' }}>{drawings.length} Drawings</th>
+                    <th style={{ ...tableHeader, textAlign: 'center', width: '46px', padding: '12px 8px' }}>Symbol</th>
+                    <th style={{ ...tableHeader, textAlign: 'right', width: '105px', paddingRight: '12px', fontSize: '13px' }}>{drawings.length} {drawings.length === 1 ? 'Drawing' : 'Drawings'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -524,25 +526,38 @@ export default function DrawTool({ view }) {
                     const symbolColor = item.graphic.symbol?.color;
                     const colorStr = symbolColor ? `rgba(${symbolColor.r}, ${symbolColor.g}, ${symbolColor.b}, ${symbolColor.a})` : '#000';
                     
+                    let shapeStyle = {
+                      background: colorStr,
+                      margin: '0 auto',
+                      border: '1px solid rgba(0,0,0,0.1)'
+                    };
+                    
+                    if (item.type === 'polygon' || item.type === 'rectangle' || item.type === 'extent') {
+                      shapeStyle = { ...shapeStyle, width: '20px', height: '14px', borderRadius: '3px' };
+                    } else if (item.type === 'polyline') {
+                      shapeStyle = { ...shapeStyle, width: '22px', height: '4px', borderRadius: '2px' };
+                    } else {
+                      shapeStyle = { ...shapeStyle, width: '18px', height: '18px', borderRadius: '50%' };
+                    }
+                    
                     return (
                       <tr key={item.id} style={{ ...tableRow(selectedDrawings[item.id]), background: idx % 2 === 1 ? '#F9FBFE' : '#FFFFFF' }}>
-                        <td style={{ padding: '12px 16px', width: '40px' }}>
-                          <input 
-                            type="checkbox" 
-                            style={{ accentColor: DS.primary }} 
-                            checked={selectedDrawings[item.id] || false} 
-                            onChange={e => setSelectedDrawings({...selectedDrawings, [item.id]: e.target.checked})} 
-                          />
+                        <td style={{ padding: '12px', fontWeight: 500 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <input 
+                              type="checkbox" 
+                              style={{ accentColor: DS.primary, margin: 0 }} 
+                              checked={selectedDrawings[item.id] || false} 
+                              onChange={e => setSelectedDrawings({...selectedDrawings, [item.id]: e.target.checked})} 
+                            />
+                            <span style={{ fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={item.name}>{item.name}</span>
+                          </div>
                         </td>
-                        <td style={{ padding: '12px 16px', fontWeight: 500 }}>{item.name}</td>
-                        <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                          <div style={{ 
-                            width: '20px', height: '20px', borderRadius: '50%', background: colorStr, 
-                            margin: '0 auto', border: '1px solid rgba(0,0,0,0.1)' 
-                          }} />
+                        <td style={{ padding: '12px 0', textAlign: 'center', width: '46px' }}>
+                          <div style={shapeStyle} />
                         </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: '14px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                        <td style={{ padding: '12px 12px 12px 0px', textAlign: 'right', width: '105px' }}>
+                          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', alignItems: 'center' }}>
                             <button onClick={() => handleEditGraphic(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Edit"><Edit2 size={16} /></button>
                             <button onClick={() => handleZoom(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Zoom"><ZoomIn size={16} /></button>
                             <button onClick={() => handleDuplicate(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Duplicate"><Copy size={16} /></button>
@@ -571,7 +586,7 @@ export default function DrawTool({ view }) {
             <button style={btnDangerLine} onClick={deleteSelectedDrawings}>
               <Trash2 size={16} /> Delete Selected
             </button>
-            <button style={btnSecondary} onClick={exportGeoJSON}>
+            <button style={btnPrimary(false)} onClick={exportGeoJSON}>
               <Download size={16} /> Export
             </button>
           </>

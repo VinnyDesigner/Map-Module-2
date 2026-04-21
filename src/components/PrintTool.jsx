@@ -225,7 +225,7 @@ export default function PrintTool({ view, layers }) {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
       
       {/* ── TOP SCROLLABLE CONTENT ── */}
-      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingRight: '12px', paddingTop: '16px' }}>
+      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingTop: '16px' }}>
         
         {/* ── SECTION 1: TEMPLATE & SCALE ── */}
         <div style={cardStyle}>

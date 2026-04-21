@@ -56,21 +56,20 @@ const btnSecondary = (active) => ({
 });
 
 const tabBtn = (active) => ({
-  flex: 1,
-  height: '32px',
+  height: '36px',
   borderRadius: '8px',
-  padding: '0 12px',
-  fontSize: '12px',
+  padding: '0 20px',
+  fontSize: '14px',
   fontWeight: 500,
-  background: active ? DS.primary : 'transparent',
+  background: active ? DS.primary : '#FFFFFF',
   color: active ? '#FFFFFF' : DS.textSecondary,
-  border: 'none',
+  border: active ? `1px solid ${DS.primary}` : `1px solid ${DS.border}`,
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: 'all 0.15s ease',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '6px',
+  gap: '8px'
 });
 
 const inputStyle = {
@@ -120,12 +119,30 @@ export default function SearchTool({ view, layers }) {
     let gLayer, hLayer;
 
     const setupLayers = async () => {
-      const { default: GraphicsLayer } = await import('@arcgis/core/layers/GraphicsLayer');
+      const [{ default: GraphicsLayer }, { default: SketchViewModel }] = await Promise.all([
+        import('@arcgis/core/layers/GraphicsLayer'),
+        import('@arcgis/core/widgets/Sketch/SketchViewModel')
+      ]);
+      
       gLayer = new GraphicsLayer({ id: 'search-draw-layer' });
       hLayer = new GraphicsLayer({ id: 'search-highlight-layer' });
       view.map.addMany([gLayer, hLayer]);
       graphicsLayerRef.current = gLayer;
       resultsHighlightLayerRef.current = hLayer;
+
+      sketchRef.current = new SketchViewModel({
+        view: view,
+        layer: gLayer,
+        defaultCreateOptions: { hasZ: false }
+      });
+
+      sketchRef.current.on('create', (event) => {
+        if (event.state === 'complete') {
+          setActiveGraphicMode(null);
+          // Auto-trigger search when drawing finishes
+          handleExecuteSearch();
+        }
+      });
     };
     setupLayers();
 
@@ -135,6 +152,24 @@ export default function SearchTool({ view, layers }) {
       if (sketchRef.current) sketchRef.current.destroy();
     };
   }, [view]);
+
+  // Clear results when switching tabs
+  useEffect(() => {
+    setResults([]);
+    setActiveGraphicMode(null);
+    if (graphicsLayerRef.current) graphicsLayerRef.current.removeAll();
+  }, [activeTab]);
+
+  // Handle active Graphic Mode
+  useEffect(() => {
+    if (!sketchRef.current) return;
+    if (activeGraphicMode) {
+      if (graphicsLayerRef.current) graphicsLayerRef.current.removeAll();
+      sketchRef.current.create(activeGraphicMode);
+    } else {
+      sketchRef.current.cancel();
+    }
+  }, [activeGraphicMode]);
 
   // ─── EFFECTS ────────────────────────────────────────────────
   useEffect(() => {
@@ -390,11 +425,10 @@ export default function SearchTool({ view, layers }) {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '12px 0 20px 0' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden', padding: '12px 0 20px 0' }}>
       
-      {/* ── MODE SWITCH (Segmented Control) ── */}
-      {/* ── MODE SWITCH (Segmented Control) ── */}
-      <div style={{ display: 'flex', background: DS.bgSecondary, padding: '2px', borderRadius: '10px', marginBottom: '24px', border: `1px solid ${DS.border}` }}>
+      {/* ── TABS ── */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', flexShrink: 0 }}>
         <button style={tabBtn(activeTab === 'quick')} onClick={() => setActiveTab('quick')}>
           Quick
         </button>
@@ -406,7 +440,7 @@ export default function SearchTool({ view, layers }) {
         </button>
       </div>
 
-      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto' }}>
         
         {/* QUICK SEARCH */}
         {activeTab === 'quick' && (
@@ -500,7 +534,6 @@ export default function SearchTool({ view, layers }) {
           {/* Inner Scrollable List */}
           <div style={{ 
             overflowY: 'auto', 
-            paddingRight: '4px',
             flex: 1
           }}>
             {loading && (

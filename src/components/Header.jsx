@@ -11,7 +11,7 @@ const Header = () => {
       </div>
 
       <div className="header-center">
-        <h1 className="title">Map Viewer</h1>
+        <h1 className="title">Bahrain Spatial Data Infrastructure</h1>
       </div>
 
       <div className="header-right">

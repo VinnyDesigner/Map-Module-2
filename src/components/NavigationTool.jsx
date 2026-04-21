@@ -74,16 +74,47 @@ const btnSecondary = {
 
 export default function NavigationTool({ view }) {
   const [scaleInput, setScaleInput] = useState('');
-  const [latInput, setLatInput] = useState('');
-  const [lngInput, setLngInput] = useState('');
   const [feedback, setFeedback] = useState(null);
-  
-  // Explicit Validation states for error messages
   const [scaleError, setScaleError] = useState(false);
-  const [latError, setLatError] = useState(false);
-  const [lngError, setLngError] = useState(false);
   
+  const [coordinateValue, setCoordinateValue] = useState(null);
+  const [captureActive, setCaptureActive] = useState(false);
+  const clickHandlerRef = useRef(null);
   const navLayerRef = useRef(null);
+
+  // Click handler to capture coordinates
+  useEffect(() => {
+    if (!view) return;
+    if (captureActive) {
+      view.container.style.cursor = 'crosshair';
+      clickHandlerRef.current = view.on('click', (event) => {
+        if (navLayerRef.current) navLayerRef.current.removeAll();
+        import('@arcgis/core/Graphic').then(({ default: Graphic }) => {
+          import('@arcgis/core/symbols/SimpleMarkerSymbol').then(({ default: SimpleMarkerSymbol }) => {
+            const marker = new SimpleMarkerSymbol({
+              color: [239, 68, 68, 0.8],
+              outline: { color: [255, 255, 255], width: 1.5 },
+              size: 10
+            });
+            navLayerRef.current.add(new Graphic({ geometry: event.mapPoint, symbol: marker }));
+          });
+        });
+        event.stopPropagation();
+        setCoordinateValue({ lat: event.mapPoint.latitude, lng: event.mapPoint.longitude });
+      });
+    } else {
+      if (clickHandlerRef.current) {
+        clickHandlerRef.current.remove();
+        clickHandlerRef.current = null;
+      }
+      view.container.style.cursor = 'default';
+    }
+
+    return () => {
+      if (clickHandlerRef.current) clickHandlerRef.current.remove();
+      if (view) view.container.style.cursor = 'default';
+    };
+  }, [captureActive, view]);
 
   // Initialize GraphicsLayer for markers
   useEffect(() => {
@@ -107,15 +138,6 @@ export default function NavigationTool({ view }) {
     return (!isNaN(num) && num > 0) ? num : null;
   }, [scaleInput]);
 
-  const parsedXY = useMemo(() => {
-    if (!latInput.trim() || !lngInput.trim()) return null;
-    const lat = Number(latInput);
-    const lng = Number(lngInput);
-    const latValid = !isNaN(lat) && lat >= -90 && lat <= 90;
-    const lngValid = !isNaN(lng) && lng >= -180 && lng <= 180;
-    return (latValid && lngValid) ? { lat, lng } : null;
-  }, [latInput, lngInput]);
-
   const triggerFeedback = (message, type = 'success') => {
     setFeedback({ message, type });
     setTimeout(() => setFeedback(null), 4000);
@@ -123,11 +145,9 @@ export default function NavigationTool({ view }) {
 
   const handleClear = () => {
     setScaleInput('');
-    setLatInput('');
-    setLngInput('');
     setScaleError(false);
-    setLatError(false);
-    setLngError(false);
+    setCoordinateValue(null);
+    setCaptureActive(false);
     if (navLayerRef.current) navLayerRef.current.removeAll();
     triggerFeedback('Navigation cleared');
   };
@@ -143,49 +163,11 @@ export default function NavigationTool({ view }) {
     }
   };
 
-  const handleGoToXY = () => {
-    if (!parsedXY) return;
-
-    if (view && navLayerRef.current) {
-      navLayerRef.current.removeAll();
-
-      const point = {
-        type: "point",
-        longitude: parsedXY.lng,
-        latitude: parsedXY.lat
-      };
-
-      const markerSymbol = {
-        type: "simple-marker",
-        color: DS.primary,
-        outline: {
-          color: [255, 255, 255],
-          width: 2
-        },
-        size: 12
-      };
-
-      const pointGraphic = new Graphic({
-        geometry: point,
-        symbol: markerSymbol
-      });
-
-      navLayerRef.current.add(pointGraphic);
-
-      view.goTo({
-        center: [parsedXY.lng, parsedXY.lat],
-        zoom: 15
-      }, { duration: 1500, easing: 'ease-in-out' })
-        .then(() => triggerFeedback('Navigated to coordinates'))
-        .catch(() => triggerFeedback('Navigation failed', 'error'));
-    }
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, height: '100%', overflow: 'hidden' }}>
       
       {/* ── TOP CONTENT ── */}
-      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingRight: '8px', paddingTop: '20px' }}>
+      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingTop: '20px' }}>
         
         {/* ── FEEDBACK TOAST ── */}
         {feedback && (
@@ -236,51 +218,41 @@ export default function NavigationTool({ view }) {
 
         <div style={{ height: '1px', background: DS.borderLight, marginBottom: '24px' }} />
 
-        {/* ── SECTION 2: GO TO XY ── */}
+        {/* ── SECTION 2: COORDINATES ── */}
         <div style={{ marginBottom: '24px' }}>
-          <div style={labelStyle}>Go to XY</div>
+          <div style={{ ...labelStyle, marginBottom: '4px' }}>Go to XY</div>
+          <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '16px' }}>Click on the map to grab coordinates</div>
           
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '13px', color: DS.textSecondary, marginBottom: '8px' }}>Latitude</div>
-              <input 
-                type="text" 
-                style={{ ...inputStyle, borderColor: latError ? DS.primary : DS.border }} 
-                placeholder="Latitude (-90 to 90)" 
-                value={latInput}
-                onChange={(e) => {
-                  setLatInput(e.target.value);
-                  const val = Number(e.target.value);
-                  setLatError(e.target.value.trim() !== '' && (isNaN(val) || val < -90 || val > 90));
-                }}
-              />
-              {latError && <div style={{ fontSize: '12px', color: DS.primary, marginTop: '4px' }}>Latitude must be -90 to 90</div>}
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: '13px', color: DS.textSecondary, marginBottom: '8px' }}>Longitude</div>
-              <input 
-                type="text" 
-                style={{ ...inputStyle, borderColor: lngError ? DS.primary : DS.border }} 
-                placeholder="Longitude (-180 to 180)" 
-                value={lngInput}
-                onChange={(e) => {
-                  setLngInput(e.target.value);
-                  const val = Number(e.target.value);
-                  setLngError(e.target.value.trim() !== '' && (isNaN(val) || val < -180 || val > 180));
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && handleGoToXY()}
-              />
-              {lngError && <div style={{ fontSize: '12px', color: DS.primary, marginTop: '4px' }}>Longitude must be -180 to 180</div>}
-            </div>
-          </div>
-
           <button 
-            style={{...btnPrimary(!parsedXY), width: '100%'}} 
-            onClick={handleGoToXY}
-            disabled={!parsedXY}
+            style={{ 
+              ...btnSecondary, 
+              width: '100%', 
+              marginBottom: '16px',
+              background: captureActive ? DS.primaryLight : '#FFFFFF',
+              color: captureActive ? DS.primary : DS.textLabel,
+              border: `1px solid ${captureActive ? DS.primary : DS.border}`
+            }} 
+            onClick={() => setCaptureActive(!captureActive)}
           >
-             <MapPin size={16} /> Navigate
+             <MapPin size={16} /> {captureActive ? 'Capturing...' : 'Capture Coordinates'}
           </button>
+          
+          {coordinateValue && (
+            <div style={{ background: '#fff', border: `1px solid ${DS.border}`, borderRadius: DS.radiusCard, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+              <div style={{ padding: '12px 16px', background: DS.bgSecondary, borderBottom: `1px solid ${DS.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: DS.textPrimary }}>Coordinate System</span>
+                <span style={{ fontSize: '12px', color: DS.textSecondary, fontWeight: 500 }}>WKID: 4326 Lat Long</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${DS.borderLight}` }}>
+                <span style={{ fontSize: '14px', color: DS.textSecondary }}>Latitude</span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lat.toFixed(4)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px' }}>
+                <span style={{ fontSize: '14px', color: DS.textSecondary }}>Longitude</span>
+                <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lng.toFixed(4)}</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

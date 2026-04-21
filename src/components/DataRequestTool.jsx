@@ -1,42 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  FileText, Send, Mail, Phone, ExternalLink, Download,
-  ChevronRight, AlertCircle, CheckCircle2, ClipboardList,
-  User, Building2, AlignLeft, ChevronDown, ChevronUp
+  Layers, CheckSquare, Square, User, Mail, 
+  Building2, AlignLeft, Send, CheckCircle2, ChevronRight, 
+  AlertCircle, Circle, Hexagon, History, ChevronLeft
 } from 'lucide-react';
+import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
   primary:       '#EF4444',
   primaryLight:  '#FEF2F2',
-  white:         '#FFFFFF',
-  border:        '#E5E7EB',
-  borderLight:   '#F1F5F9',
-  bgSecondary:   '#F9FAFB',
   textPrimary:   '#111827',
   textSecondary: '#6B7280',
   textLabel:     '#374151',
+  border:        '#E5E7EB',
+  borderLight:   '#F1F5F9',
+  bgSecondary:   '#F9FAFB',
   success:       '#22C55E',
   successLight:  '#F0FDF4',
+  radiusCard:    '12px',
 };
 
-/* ── Shared Styles ────────────────────────────────────────────── */
-const card = {
-  background: '#FFFFFF',
-  border: `1px solid ${DS.border}`,
-  borderRadius: '10px',
-  padding: '16px',
-  marginBottom: '14px',
-};
-
-const sectionTitle = {
-  fontSize: '14px',
-  fontWeight: 600,
-  color: DS.textPrimary,
+/* ── Custom Styles ──────────────────────────────────────── */
+const containerStyle = {
   display: 'flex',
-  alignItems: 'center',
-  gap: '8px',
-  marginBottom: '12px',
+  flexDirection: 'column',
+  height: '100%',
+  overflow: 'hidden',
 };
 
 const inputStyle = (hasErr) => ({
@@ -48,8 +38,9 @@ const inputStyle = (hasErr) => ({
   padding: '0 12px',
   fontSize: '14px',
   color: DS.textPrimary,
+  marginBottom: '4px',
   outline: 'none',
-  boxSizing: 'border-box',
+  boxSizing: 'border-box'
 });
 
 const textareaStyle = (hasErr) => ({
@@ -60,11 +51,12 @@ const textareaStyle = (hasErr) => ({
   padding: '8px 12px',
   fontSize: '14px',
   color: DS.textPrimary,
-  outline: 'none',
-  boxSizing: 'border-box',
-  resize: 'vertical',
   minHeight: '72px',
+  resize: 'vertical',
   fontFamily: 'inherit',
+  marginBottom: '4px',
+  outline: 'none',
+  boxSizing: 'border-box'
 });
 
 const labelStyle = {
@@ -73,15 +65,6 @@ const labelStyle = {
   fontWeight: 500,
   color: DS.textLabel,
   marginBottom: '6px',
-};
-
-const errorHint = {
-  fontSize: '12px',
-  color: DS.primary,
-  marginTop: '4px',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '4px',
 };
 
 const btnPrimary = {
@@ -119,57 +102,202 @@ const btnSecondary = {
   width: '100%',
 };
 
+const tabBtn = (active) => ({
+  height: '36px',
+  borderRadius: '8px',
+  padding: '0 20px',
+  fontSize: '14px',
+  fontWeight: 500,
+  background: active ? DS.primary : '#FFFFFF',
+  color: active ? '#FFFFFF' : DS.textSecondary,
+  border: active ? `1px solid ${DS.primary}` : `1px solid ${DS.border}`,
+  cursor: 'pointer',
+  transition: 'all 0.15s ease',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+});
+
+const modeCard = (active) => ({
+  flex: 1,
+  height: '72px',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '8px',
+  fontSize: '13px',
+  fontWeight: 500,
+  background: active ? DS.primaryLight : '#FFFFFF',
+  color: active ? DS.primary : DS.textSecondary,
+  border: `1px solid ${active ? DS.primary : DS.border}`,
+  borderRadius: '12px',
+  cursor: 'pointer',
+  transition: 'all 0.15s ease',
+  boxSizing: 'border-box',
+});
+
 /* ── Logging Helpers ─────────────────────────────────────────── */
 const LOG_KEY = 'bsdi_data_request_logs';
-
 const readLogs   = () => { try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { return []; } };
 const appendLog  = (entry) => { const logs = [entry, ...readLogs()]; localStorage.setItem(LOG_KEY, JSON.stringify(logs)); };
 
+/* ── Dummy Layers for Mocking API Response ──────────────────── */
+const DUMMY_LAYERS = ["Topographic Database", "Utility Network", "Transportation Maps", "Zoning Classifications", "Cadastral Parcels"];
+
 /* ═══════════════════════════════════════════════════════════════ */
-export default function DataRequestTool() {
-  /* 0 = overview, 1 = step-1 (agreement), 2 = step-2 (form), 3 = success */
-  const [stage, setStage] = useState(0);
-  const [agreementDone, setAgreementDone] = useState(false);
+export default function DataRequestTool({ view }) {
+  const [activeTab, setActiveTab] = useState('request'); // 'request' | 'history'
+  const [stage, setStage] = useState(1); // 1=Area, 2=Layers, 3=Form, 4=Success
+  
+  const [geometry, setGeometry] = useState(null);
+  const [drawingMode, setDrawingMode] = useState(null);
+  const [availableLayers, setAvailableLayers] = useState([]);
+  const [selectedLayers, setSelectedLayers] = useState([]);
+  
   const [form, setForm] = useState({ name: '', email: '', organization: '', details: '' });
   const [errors, setErrors] = useState({});
-  const [showLogs, setShowLogs] = useState(false);
   const [logs, setLogs] = useState([]);
+
+  const layerRef = useRef(null);
+  const sketchRef = useRef(null);
 
   /* Load logs on mount */
   useEffect(() => { setLogs(readLogs()); }, []);
 
-  /* ── Validation ── */
+  /* ── 1) Setup SketchViewModel ── */
+  useEffect(() => {
+    if (!view) return;
+
+    if (!layerRef.current) {
+      layerRef.current = new GraphicsLayer({ id: 'data-request-layer' });
+      view.map.add(layerRef.current);
+    }
+
+    const initSketch = async () => {
+      const { default: SketchViewModel } = await import('@arcgis/core/widgets/Sketch/SketchViewModel');
+      
+      if (!sketchRef.current) {
+        sketchRef.current = new SketchViewModel({
+          view: view,
+          layer: layerRef.current,
+          polygonSymbol: {
+            type: "simple-fill",
+            color: [239, 68, 68, 0.2],
+            style: "solid",
+            outline: {
+              color: [239, 68, 68, 0.8],
+              width: 2
+            }
+          },
+          defaultUpdateOptions: { tool: "reshape" }
+        });
+
+        sketchRef.current.on('create', (event) => {
+          if (event.state === 'complete') {
+            setDrawingMode(null);
+            setGeometry(event.graphic.geometry);
+            
+            // Simulate fetching intersecting layers from backend and autoprogress
+            setTimeout(() => {
+              setAvailableLayers(DUMMY_LAYERS);
+              setSelectedLayers([]);
+              setStage(2); // Automatically advance on success
+            }, 500);
+          }
+          if (event.state === 'cancel') {
+            setDrawingMode(null);
+          }
+        });
+      }
+    };
+
+    initSketch();
+
+    return () => {
+      if (sketchRef.current) {
+        sketchRef.current.cancel();
+        sketchRef.current.destroy();
+        sketchRef.current = null;
+      }
+      if (view && layerRef.current) {
+        view.map.remove(layerRef.current);
+        layerRef.current = null;
+      }
+    };
+  }, [view]);
+
+  /* ── 2) Actions ── */
+  const handleDrawArea = (tool) => {
+    if (!sketchRef.current) return;
+    layerRef.current.removeAll();
+    setGeometry(null);
+    setAvailableLayers([]);
+    setSelectedLayers([]);
+    setDrawingMode(tool);
+    sketchRef.current.create(tool);
+  };
+
+  const toggleLayer = (layerName) => {
+    setSelectedLayers(prev => 
+      prev.includes(layerName) ? prev.filter(l => l !== layerName) : [...prev, layerName]
+    );
+  };
+
   const validate = () => {
     const e = {};
-    if (!form.name.trim())         e.name         = 'Name is required';
-    if (!form.email.trim())        e.email        = 'Email is required';
+    if (!form.name.trim()) e.name = 'Full Name is required';
+    if (!form.email.trim()) e.email = 'Email is required';
     else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Enter a valid email';
     if (!form.organization.trim()) e.organization = 'Organization is required';
-    if (!form.details.trim())      e.details      = 'Request details are required';
+    if (!form.details.trim()) e.details = 'Description is required';
+    
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  /* ── Submit ── */
   const handleSubmit = () => {
     if (!validate()) return;
+    
     const entry = {
-      id: `DR-${Date.now().toString().slice(-6)}`,
+      id: `REQ-${Date.now().toString().slice(-6)}`,
       user: form.name,
       email: form.email,
       organization: form.organization,
       details: form.details,
+      layers: selectedLayers.length,
       date: new Date().toLocaleString(),
     };
+    
     appendLog(entry);
     setLogs(readLogs());
-    setStage(3);
+    setStage(4); // Success
+
+    if (layerRef.current) {
+      layerRef.current.removeAll();
+    }
   };
 
-  /* ── Field helper ── */
-  const field = (key, label, placeholder, type = 'text') => (
-    <div style={{ marginBottom: '12px' }}>
-      <label style={labelStyle}>{label}</label>
+  const resetTool = () => {
+    setStage(1);
+    setGeometry(null);
+    setAvailableLayers([]);
+    setSelectedLayers([]);
+    setForm({ name: '', email: '', organization: '', details: '' });
+    setErrors({});
+    if (layerRef.current) {
+      layerRef.current.removeAll();
+    }
+  };
+
+  /* ── Form Field Helper ── */
+  const renderField = (key, label, icon, placeholder, type = 'text') => (
+    <div style={{ marginBottom: '16px' }}>
+      <label style={labelStyle}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {icon} {label}
+        </div>
+      </label>
       {type === 'textarea' ? (
         <textarea
           placeholder={placeholder}
@@ -186,276 +314,215 @@ export default function DataRequestTool() {
           style={inputStyle(!!errors[key])}
         />
       )}
-      {errors[key] && (
-        <div style={errorHint}><AlertCircle size={12} /> {errors[key]}</div>
-      )}
+      {errors[key] && <div style={{ fontSize: '11px', color: DS.primary, display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12}/> {errors[key]}</div>}
     </div>
   );
 
   /* ─────────────────────────────────────────────────────────── */
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+    <div style={containerStyle}>
+      
+      {/* TABS (Request / History) */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', paddingRight: '4px' }}>
+        <button style={tabBtn(activeTab === 'request')} onClick={() => setActiveTab('request')}>
+          Request
+        </button>
+        <button style={tabBtn(activeTab === 'history')} onClick={() => setActiveTab('history')}>
+          History
+        </button>
+      </div>
 
-      {/* Scrollable body */}
       <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+        
+        {/* ======================================================== */}
+        {/* TAB: HISTORY                                             */}
+        {/* ======================================================== */}
+        {activeTab === 'history' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {logs.length === 0 ? (
+               <div style={{ padding: '30px 20px', textAlign: 'center', border: `1px dashed ${DS.border}`, borderRadius: '12px', background: 'rgba(255,255,255,0.5)', color: DS.textSecondary, fontSize: '14px' }}>
+                 No previous requests found.
+               </div>
+            ) : (
+              logs.map((log) => (
+                <div key={log.id} style={{ 
+                  background: 'rgba(255, 255, 255, 0.8)', 
+                  border: `1px solid ${DS.borderLight}`, 
+                  borderRadius: DS.radiusCard, 
+                  padding: '12px', 
+                  display: 'flex', flexDirection: 'column' 
+                }}>
+                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                     <span style={{ fontSize: '13px', fontWeight: 600, color: DS.primary }}>{log.id}</span>
+                     <span style={{ fontSize: '11px', color: DS.textSecondary }}>{log.date}</span>
+                   </div>
+                   <span style={{ fontSize: '14px', color: DS.textPrimary, fontWeight: 500 }}>{log.layers} Layers Requested</span>
+                   <span style={{ fontSize: '12px', color: DS.textSecondary }}>{log.organization}</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
-        {/* ── STAGE 0: OVERVIEW ─────────────────────────── */}
-        {stage === 0 && (
+        {/* ======================================================== */}
+        {/* TAB: REQUEST (Wizard: Stages 1-4)                        */}
+        {/* ======================================================== */}
+        {activeTab === 'request' && (
           <>
-            {/* Restriction Notice */}
-            <div style={{ ...card, background: DS.primaryLight, borderColor: DS.primary }}>
-              <div style={{ ...sectionTitle, color: DS.primary }}>
-                <AlertCircle size={16} />
-                <span>Direct Download Restricted</span>
+            {/* STAGE 1: MAP AREA SELECTION */}
+            {stage === 1 && (
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '12px' }}>
+                <p style={{ fontSize: '13px', color: DS.textSecondary, margin: '0 0 4px 0', lineHeight: '1.5' }}>
+                  Select a shape tool and draw on the map to define your area of interest.
+                </p>
+                <div style={{ display: 'flex', gap: '12px', marginBottom: '4px' }}>
+                  {[
+                    { id: 'circle', icon: <Circle size={24} />, label: 'Circle' },
+                    { id: 'rectangle', icon: <Square size={24} />, label: 'Rectangle' },
+                    { id: 'polygon', icon: <Hexagon size={24} />, label: 'Polygon' },
+                  ].map(m => (
+                    <div
+                      key={m.id}
+                      style={modeCard(drawingMode === m.id)}
+                      onClick={() => handleDrawArea(m.id)}
+                    >
+                      <div style={{ paddingBottom: '2px' }}>{m.icon}</div>
+                      <span>{m.label}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <p style={{ fontSize: '13px', color: DS.primary, margin: 0, lineHeight: '1.6' }}>
-                Unauthorized direct data download is blocked. All data access requires a formal request and approval by the GIS department.
-              </p>
-            </div>
+            )}
 
-            {/* Process Overview */}
-            <div style={card}>
-              <div style={sectionTitle}>
-                <ClipboardList size={16} color={DS.primary} />
-                <span>Request Process</span>
-              </div>
-
-              {[
-                {
-                  num: 1,
-                  title: 'Download Agreement',
-                  desc: 'Download the Data Access Agreement template, sign it, and keep a copy ready for submission.',
-                  action: true,
-                },
-                {
-                  num: 2,
-                  title: 'Submit Request',
-                  desc: 'Fill in your details and request information. Your request will be reviewed within 3–5 business days.',
-                  action: false,
-                },
-              ].map((s, i) => (
-                <div key={i} style={{
-                  display: 'flex', gap: '12px', padding: '12px',
-                  background: DS.bgSecondary, borderRadius: '8px',
-                  border: `1px solid ${DS.borderLight}`, marginBottom: i === 0 ? '10px' : 0,
-                }}>
-                  <div style={{
-                    width: '28px', height: '28px', borderRadius: '50%',
-                    background: DS.primary, color: '#fff',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: '13px', fontWeight: 700, flexShrink: 0,
-                  }}>{s.num}</div>
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: 600, color: DS.textPrimary, marginBottom: '4px' }}>{s.title}</div>
-                    <div style={{ fontSize: '12px', color: DS.textSecondary, lineHeight: '1.5' }}>{s.desc}</div>
+            {/* STAGE 2: AVAILABLE LAYERS */}
+            {stage === 2 && (
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '12px' }}>
+                  <span style={{ fontSize: '13px', color: DS.textSecondary, flex: 1, lineHeight: '1.4' }}>
+                    Intersecting datasets found. Select the layers you need:
+                  </span>
+                  <div style={{ fontSize: '12px', background: DS.bgSecondary, padding: '6px 12px', borderRadius: '12px', color: DS.textSecondary, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                    <span>{selectedLayers.length}/{availableLayers.length}</span>
+                    <span>Selected</span>
                   </div>
                 </div>
-              ))}
-
-              <button style={{ ...btnPrimary, marginTop: '14px' }} onClick={() => setStage(1)}>
-                Start Request <ChevronRight size={16} />
-              </button>
-            </div>
-
-            {/* Contact */}
-            <div style={card}>
-              <div style={sectionTitle}>
-                <Mail size={16} color={DS.primary} />
-                <span>Contact Support</span>
-              </div>
-              {[
-                { icon: <Mail size={14} color={DS.textSecondary} />, label: 'gis-requests@bsdi.gov' },
-                { icon: <Phone size={14} color={DS.textSecondary} />, label: '+973 17XX XXXX' },
-              ].map((item, i) => (
-                <div key={i} style={{
-                  display: 'flex', alignItems: 'center', gap: '10px',
-                  padding: '10px', background: DS.bgSecondary,
-                  borderRadius: '8px', fontSize: '13px', color: DS.textPrimary,
-                  border: `1px solid ${DS.borderLight}`,
-                  marginBottom: i === 0 ? '8px' : 0,
-                }}>
-                  {item.icon} <span>{item.label}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* ── Request Log (collapsible) ── */}
-            {logs.length > 0 && (
-              <div style={card}>
-                <button
-                  onClick={() => setShowLogs(v => !v)}
-                  style={{ ...btnSecondary, justifyContent: 'space-between', paddingLeft: '0', paddingRight: '0', border: 'none', background: 'transparent', width: '100%' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>
-                    <ClipboardList size={16} color={DS.primary} />
-                    Request Log ({logs.length})
-                  </div>
-                  {showLogs ? <ChevronUp size={16} color={DS.textSecondary} /> : <ChevronDown size={16} color={DS.textSecondary} />}
-                </button>
-
-                {showLogs && (
-                  <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {logs.map(log => (
-                      <div key={log.id} style={{
-                        padding: '12px', background: DS.bgSecondary,
-                        borderRadius: '8px', border: `1px solid ${DS.borderLight}`,
-                        fontSize: '12px',
-                      }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                          <span style={{ fontWeight: 700, color: DS.primary }}>{log.id}</span>
-                          <span style={{ color: DS.textSecondary }}>{log.date}</span>
-                        </div>
-                        <div style={{ color: DS.textPrimary, fontWeight: 500, marginBottom:'2px' }}>{log.user} — {log.organization}</div>
-                        <div style={{ color: DS.textSecondary }}>{log.email}</div>
-                        <div style={{ color: DS.textSecondary, marginTop: '4px', fontStyle: 'italic', borderTop: `1px solid ${DS.borderLight}`, paddingTop: '6px' }}>
-                          "{log.details.slice(0, 80)}{log.details.length > 80 ? '…' : ''}"
-                        </div>
+                
+                <div style={{ border: `1px solid ${DS.border}`, borderRadius: '8px', overflow: 'hidden' }}>
+                  {availableLayers.map((layer, idx) => {
+                    const isSelected = selectedLayers.includes(layer);
+                    return (
+                      <div 
+                        key={layer}
+                        onClick={() => toggleLayer(layer)}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: '10px',
+                          padding: '12px', background: isSelected ? DS.primaryLight : '#FFFFFF',
+                          borderBottom: idx === availableLayers.length - 1 ? 'none' : `1px solid ${DS.borderLight}`,
+                          cursor: 'pointer', transition: 'background 0.2s'
+                        }}
+                      >
+                        {isSelected ? <CheckSquare size={18} color={DS.primary} /> : <Square size={18} color={DS.textSecondary} />}
+                        <span style={{ fontSize: '13px', fontWeight: 500, color: isSelected ? DS.primary : DS.textPrimary }}>
+                          {layer}
+                        </span>
                       </div>
-                    ))}
+                    );
+                  })}
+                </div>
+
+                {/* Navigation Buttons for Stage 2 */}
+                <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', justifyContent: 'flex-end' }}>
+                   <button style={{ ...btnSecondary, width: 'auto' }} onClick={() => { setGeometry(null); setStage(1); }}>
+                      Redraw Area
+                   </button>
+                   <button style={{ ...btnPrimary, width: '100px', opacity: selectedLayers.length > 0 ? 1 : 0.5, pointerEvents: selectedLayers.length > 0 ? 'auto' : 'none' }} onClick={() => setStage(3)}>
+                     Next
+                   </button>
+                </div>
+              </div>
+            )}
+
+            {/* STAGE 3: REQUEST FORM */}
+            {stage === 3 && (
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                
+                {renderField('name', 'Full Name', <User size={14} />, 'e.g. John Doe')}
+                {renderField('email', 'Email Address', <Mail size={14} />, 'john@example.com', 'email')}
+                {renderField('organization', 'Organization', <Building2 size={14} />, 'Your Department or Company')}
+                {renderField('details', 'Description', <AlignLeft size={14} />, 'Describe the intended use for this data...', 'textarea')}
+
+                {/* Standalone submit buttons OUTSIDE the box */}
+                <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', justifyContent: 'flex-end' }}>
+                   <button style={{ ...btnSecondary, width: 'auto' }} onClick={() => setStage(2)}>
+                      Back
+                   </button>
+                   <button style={{ ...btnPrimary, width: 'auto' }} onClick={handleSubmit}>
+                     Submit Request
+                   </button>
+                </div>
+                
+              </div>
+            )}
+
+            {/* STAGE 4: SUCCESS */}
+            {stage === 4 && (
+              <div style={{ display: 'flex', flexDirection: 'column', padding: '20px 16px', height: '100%', boxSizing: 'border-box' }}>
+                <style>{`
+                  @keyframes successPulse {
+                    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+                    70% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+                  }
+                  .animated-success-icon { animation: successPulse 2s infinite; }
+                `}</style>
+                
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', flex: 1 }}>
+                  {/* Icon */}
+                  <div className="animated-success-icon" style={{
+                    width: '72px', height: '72px', borderRadius: '50%',
+                    background: DS.successLight, display: 'flex', alignItems: 'center',
+                    justifyContent: 'center', marginBottom: '12px', border: `2px solid ${DS.success}`
+                  }}>
+                    <CheckCircle2 size={36} color={DS.success} />
                   </div>
-                )}
+
+                  {/* Title */}
+                  <div style={{ fontSize: '16px', fontWeight: 500, color: '#111827', marginBottom: '8px' }}>
+                    Request submitted for approval
+                  </div>
+                  
+                  {/* Description */}
+                  <p style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.5, margin: '0 0 16px 0', padding: '0 8px' }}>
+                    Your spatial data request for {selectedLayers.length} layers has been logged. You will receive an email shortly with tracking details.
+                  </p>
+
+                  <div style={{ width: '100%', height: '1px', background: DS.borderLight, marginBottom: '20px' }} />
+
+                  {/* Reference Number */}
+                  <div style={{ 
+                    width: '100%', 
+                    textAlign: 'center', 
+                    background: 'rgba(255, 255, 255, 0.85)',
+                    padding: '16px',
+                    borderRadius: '12px',
+                    marginBottom: '32px' 
+                  }}>
+                    <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '4px', textTransform: 'uppercase' }}>REFERENCE NUMBER</div>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#EF4444', letterSpacing: '1px' }}>
+                      {logs[0]?.id || 'REQ-000000'}
+                    </div>
+                  </div>
+
+                  {/* Button */}
+                  <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+                    <button style={{ ...btnPrimary, width: 'auto', borderRadius: '10px' }} onClick={resetTool}>
+                      Start New Request
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
           </>
-        )}
-
-        {/* ── STAGE 1: STEP 1 — DOWNLOAD AGREEMENT ─────────── */}
-        {stage === 1 && (
-          <>
-            <div style={{ marginBottom: '16px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: DS.textSecondary, letterSpacing: '0.05em', marginBottom: '4px' }}>STEP 1 OF 2</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: DS.textPrimary }}>Download Agreement</div>
-            </div>
-
-            <div style={{ ...card, background: DS.primaryLight, borderColor: DS.primary }}>
-              <div style={{ ...sectionTitle, color: DS.primary }}>
-                <FileText size={16} />
-                <span>Data Access Agreement Required</span>
-              </div>
-              <p style={{ fontSize: '13px', color: DS.primary, margin: 0, lineHeight: '1.6' }}>
-                You must download, sign, and retain a copy of the Data Access Agreement before submitting your request. Unsigned requests will not be processed.
-              </p>
-            </div>
-
-            <div style={card}>
-              <div style={sectionTitle}>
-                <Download size={16} color={DS.primary} />
-                <span>Agreement Template</span>
-              </div>
-              <p style={{ fontSize: '13px', color: DS.textSecondary, margin: '0 0 14px 0', lineHeight: '1.6' }}>
-                The Data Access Agreement outlines the terms and conditions governing access to BSDI spatial data assets.
-              </p>
-              <button
-                style={btnPrimary}
-                onClick={() => {
-                  // Simulate download — in production, link to actual file
-                  const link = document.createElement('a');
-                  link.href = '#';
-                  link.click();
-                  setAgreementDone(true);
-                }}
-              >
-                <ExternalLink size={16} />
-                Download Agreement (PDF)
-              </button>
-
-              {agreementDone && (
-                <div style={{
-                  marginTop: '12px', padding: '10px 12px',
-                  background: DS.successLight, border: `1px solid ${DS.success}`,
-                  borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px',
-                  fontSize: '13px', color: '#15803D',
-                }}>
-                  <CheckCircle2 size={16} color={DS.success} />
-                  Agreement downloaded. Please sign and keep a copy.
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button style={btnSecondary} onClick={() => setStage(0)}>Back</button>
-              <button style={btnPrimary} onClick={() => setStage(2)}>
-                Next: Submit Request <ChevronRight size={16} />
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* ── STAGE 2: STEP 2 — REQUEST FORM ───────────────── */}
-        {stage === 2 && (
-          <>
-            <div style={{ marginBottom: '16px' }}>
-              <div style={{ fontSize: '11px', fontWeight: 600, color: DS.textSecondary, letterSpacing: '0.05em', marginBottom: '4px' }}>STEP 2 OF 2</div>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: DS.textPrimary }}>Submit Request</div>
-            </div>
-
-            <div style={card}>
-              <div style={sectionTitle}>
-                <User size={16} color={DS.primary} />
-                <span>Requestor Details</span>
-              </div>
-              {field('name',         'Full Name *',      'Enter your full name')}
-              {field('email',        'Email Address *',  'you@example.com', 'email')}
-              {field('organization', 'Organization *',   'Your department or company')}
-            </div>
-
-            <div style={card}>
-              <div style={sectionTitle}>
-                <AlignLeft size={16} color={DS.primary} />
-                <span>Request Details</span>
-              </div>
-              {field('details', 'Describe your request *', 'Specify the datasets, layers, geographic area, and intended use...', 'textarea')}
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', paddingBottom: '4px' }}>
-              <button style={btnSecondary} onClick={() => setStage(1)}>Back</button>
-              <button style={btnPrimary} onClick={handleSubmit}>
-                <Send size={16} /> Submit Request
-              </button>
-            </div>
-          </>
-        )}
-
-        {/* ── STAGE 3: SUCCESS ─────────────────────────────── */}
-        {stage === 3 && (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: '20px' }}>
-            <div style={{
-              width: '64px', height: '64px', borderRadius: '50%',
-              background: DS.successLight, display: 'flex', alignItems: 'center',
-              justifyContent: 'center', marginBottom: '16px',
-            }}>
-              <CheckCircle2 size={36} color={DS.success} />
-            </div>
-
-            <div style={{ fontSize: '18px', fontWeight: 700, color: DS.textPrimary, marginBottom: '8px' }}>
-              Request Submitted
-            </div>
-            <p style={{ fontSize: '14px', color: DS.textSecondary, lineHeight: '1.6', marginBottom: '20px', margin: '0 0 20px 0' }}>
-              Your data request has been registered and will be reviewed by the GIS department within 3–5 business days.
-            </p>
-
-            <div style={{ ...card, width: '100%', textAlign: 'left' }}>
-              <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '4px', fontWeight: 500 }}>REFERENCE NUMBER</div>
-              <div style={{ fontSize: '22px', fontWeight: 700, color: DS.primary, letterSpacing: '0.08em', marginBottom: '8px' }}>
-                {logs[0]?.id || 'DR-000000'}
-              </div>
-              <div style={{ fontSize: '12px', color: DS.textSecondary }}>
-                Confirmation will be sent to <strong style={{ color: DS.textPrimary }}>{form.email}</strong>
-              </div>
-            </div>
-
-            <button
-              style={{ ...btnSecondary, marginTop: '4px' }}
-              onClick={() => {
-                setStage(0);
-                setForm({ name: '', email: '', organization: '', details: '' });
-                setErrors({});
-                setAgreementDone(false);
-              }}
-            >
-              Return to Overview
-            </button>
-          </div>
         )}
 
       </div>

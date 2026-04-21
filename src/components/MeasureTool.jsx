@@ -85,7 +85,26 @@ const btnPrimary = (disabled) => ({
   padding: '0 20px',
   cursor: disabled ? 'not-allowed' : 'pointer',
   transition: 'background 0.2s',
+  whiteSpace: 'nowrap',
 });
+
+const btnSecondary = {
+  height: '36px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  gap: '8px',
+  fontSize: '14px',
+  fontWeight: 500,
+  background: '#FFFFFF',
+  color: DS.textPrimary,
+  border: `1px solid ${DS.border}`,
+  borderRadius: '8px',
+  padding: '0 20px',
+  cursor: 'pointer',
+  transition: 'all 0.2s',
+  whiteSpace: 'nowrap',
+};
 
 /**
  * MeasureTool — Redesigned GIS Measure functionality
@@ -251,6 +270,16 @@ const MeasureTool = ({ view }) => {
     }
   };
 
+  const handleClear = () => {
+    cleanupAll();
+    setActiveMode(null);
+    setDistanceValue(null);
+    setAreaValue(null);
+    setPerimeterValue(null);
+    setCoordinateValue(null);
+    if (view) view.graphics.removeAll();
+  };
+
   // --- Units formatting helpers ---
   const formatAreaUnit = (val) => {
     const map = {
@@ -282,7 +311,7 @@ const MeasureTool = ({ view }) => {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
       
       {/* ── TOP SCROLLABLE CONTENT ── */}
-      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingRight: '8px', paddingTop: '20px' }}>
+      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', paddingTop: '20px' }}>
         
         {/* ── MEASURE TYPE SELECTION ── */}
         <div style={{ marginBottom: '20px', display: 'flex', gap: '12px' }}>
@@ -408,20 +437,21 @@ const MeasureTool = ({ view }) => {
                     </div>
                   </>
                 )}
-              </div>
-            )}
           </div>
-      </div>
-      
-      {/* ── ACTION ROW (Fixed at bottom) ── */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '16px 0', borderTop: `1px solid ${DS.borderLight}`, marginTop: '12px' }}>
+        )}
+          </div>
+      </div>   {/* close result card */}
+      </div>   {/* close scrollable content */}
+
+      {/* ── FIXED FOOTER ── */}
+      <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', padding: '16px 0 4px 0', borderTop: `1px solid ${DS.borderLight}`, flexShrink: 0 }}>
+        <button style={btnSecondary} onClick={handleClear}>Clear</button>
         <button style={btnPrimary(!activeMode)} onClick={startNewMeasurement}>
-          <Plus size={16} /> New Measurement
+          New Measurement
         </button>
       </div>
     </div>
-  </div>
-);
+  );
 };
 
 export default MeasureTool;

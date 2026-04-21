@@ -1,15 +1,20 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Map from '@arcgis/core/Map';
 import MapView from '@arcgis/core/views/MapView';
+import ScaleBar from '@arcgis/core/widgets/ScaleBar';
 
 /**
  * MapComponent - Renders a full-height ArcGIS Map
  * centered on Bahrain.
- * Calls `onViewReady(view)` once the MapView is ready,
- * so parent components can attach tool interactions.
+ * Now includes a custom Scale and Coordinate overlay.
  */
 const MapComponent = ({ onViewReady }) => {
   const mapDiv = useRef(null);
+  const [mapInfo, setMapInfo] = useState({
+    x: "0.000",
+    y: "0.000",
+    scale: 0
+  });
 
   useEffect(() => {
     if (mapDiv.current) {
@@ -29,12 +34,46 @@ const MapComponent = ({ onViewReady }) => {
         }
       });
 
-      // 3. Notify parent once view is ready
+      // 3. Add ScaleBar Widget
+      const scaleBar = new ScaleBar({
+        view: view,
+        unit: "metric",
+        container: document.createElement("div") // We will manually place the container in our overlay
+      });
+
+      // 4. Tracking logic
+      view.on("pointer-move", (event) => {
+        const point = view.toMap({ x: event.x, y: event.y });
+        if (point) {
+          setMapInfo(prev => ({
+            ...prev,
+            x: point.x.toFixed(3),
+            y: point.y.toFixed(3)
+          }));
+        }
+      });
+
+      view.watch("scale", (newScale) => {
+        setMapInfo(prev => ({ ...prev, scale: Math.round(newScale) }));
+      });
+
+      // Initial scale
+      view.when(() => {
+        setMapInfo(prev => ({ ...prev, scale: Math.round(view.scale) }));
+        
+        // Append scale bar to our custom container once ready
+        const scaleBarContainer = document.getElementById("scale-bar-widget-container");
+        if (scaleBarContainer) {
+          scaleBarContainer.appendChild(scaleBar.container);
+        }
+      });
+
+      // 5. Notify parent once view is ready
       view.when(() => {
         if (onViewReady) onViewReady(view);
       });
 
-      // 4. Cleanup on unmount
+      // 6. Cleanup on unmount
       return () => {
         if (view) {
           view.destroy();
@@ -44,7 +83,21 @@ const MapComponent = ({ onViewReady }) => {
   }, []);
 
   return (
-    <div id="viewDiv" className="map-container" ref={mapDiv}></div>
+    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      <div id="viewDiv" className="map-container" ref={mapDiv} style={{ width: '100%', height: '100%' }}></div>
+      
+      {/* ── COORDINATE & SCALE OVERLAY ── */}
+      <div className="map-info-overlay">
+        <div className="map-info-row">
+          <span className="map-info-label">X:</span> {mapInfo.x}, 
+          <span className="map-info-label" style={{ marginLeft: '4px' }}>Y:</span> {mapInfo.y}
+        </div>
+        <div className="map-info-row scale-text">
+          <span className="map-info-label">Scale</span> 1: {mapInfo.scale}
+        </div>
+        <div id="scale-bar-widget-container" className="scale-bar-container"></div>
+      </div>
+    </div>
   );
 };
 

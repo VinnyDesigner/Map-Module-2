@@ -8,10 +8,10 @@ const DS = {
   white:       '#FFFFFF',
   border:      '#E5E7EB',
   borderLight: '#F1F5F9',
-  bgSecondary: '#FFFFFF', // Solid white background as requested
+  bgSecondary: 'rgba(255, 255, 255, 0.8)',
   textPrimary: '#111827',
   textSecondary: '#6B7280',
-  textLabel:   '#374151',
+  textLabel:   '#111827',
   radiusBtn:   '8px',
   radiusCard:  '12px',
 };
@@ -19,9 +19,9 @@ const DS = {
 /* ── Style helpers ───────────────────────────────────────────── */
 const select = {
   height: '36px',
-  borderRadius: '8px',
+  borderRadius: '12px',
   border: `1px solid ${DS.border}`,
-  background: '#FFFFFF',
+  background: DS.bgSecondary,
   padding: '0 12px',
   fontSize: '14px',
   color: DS.textPrimary,
@@ -42,8 +42,8 @@ const modeBtn = (active) => ({
   gap: '8px',
   fontSize: '14px',
   fontWeight: 500,
-  background: active ? DS.primaryLight : '#FFFFFF',
-  color: active ? DS.primary : DS.textLabel,
+  background: active ? DS.primaryLight : DS.bgSecondary,
+  color: active ? DS.primary : DS.textSecondary,
   border: `1px solid ${active ? DS.primary : DS.border}`,
   borderRadius: '12px',
   cursor: 'pointer',
@@ -76,10 +76,10 @@ const btnSecondary = {
   gap: '8px',
   fontSize: '14px',
   fontWeight: 500,
-  background: '#FFFFFF',
-  color: DS.textLabel,
+  background: DS.bgSecondary,
+  color: DS.textPrimary,
   border: `1px solid ${DS.border}`,
-  borderRadius: '8px',
+  borderRadius: '12px',
   padding: '0 20px',
   cursor: 'pointer',
   transition: 'background 0.2s',
@@ -225,13 +225,18 @@ const IdentifyTool = ({ view, layers }) => {
   const performIdentify = async (geometry) => buildMockResults(geometry);
 
   const buildMockResults = (geometry) => {
-    const layerName = selectedLayer === 'all'
+    const primaryLayerName = selectedLayer === 'all'
       ? (visibleLayers[0]?.name || 'Layer')
       : layers.find(l => l.id === selectedLayer)?.name || 'Layer';
 
+    // Simulate multi-layer results when 'all' is selected
+    const secondLayerName = selectedLayer === 'all'
+      ? (visibleLayers[1]?.name || visibleLayers[0]?.name || 'Layer')
+      : primaryLayerName;
+
     const features = [
-      { id: 1, layer: layerName, attributes: { 'Building Name': 'Al Noor Tower', 'Block': '117', 'Road': '3201', 'Municipality': 'Manama', 'Type': 'Commercial' } },
-      { id: 2, layer: layerName, attributes: { 'Building Name': 'Gulf Residency', 'Block': '602', 'Road': '4502', 'Municipality': 'Muharraq', 'Type': 'Residential' } }
+      { id: 1, layer: primaryLayerName, layerColor: '#3B82F6', attributes: { 'Building Name': 'Al Noor Tower', 'Block': '117', 'Road': '3201', 'Municipality': 'Manama', 'Type': 'Commercial' } },
+      { id: 2, layer: secondLayerName, layerColor: '#10B981', attributes: { 'Building Name': 'Gulf Residency', 'Block': '602', 'Road': '4502', 'Municipality': 'Muharraq', 'Type': 'Residential' } }
     ];
     return geometry.type === 'point' ? [features[0]] : features;
   };
@@ -385,70 +390,105 @@ const IdentifyTool = ({ view, layers }) => {
     </div>
   );
 
+  // ─── Helpers for identify results ───────────────────────────
+  const getSelectedLayerName = () => {
+    if (selectedLayer === 'all') return 'All Visible Layers';
+    return layers.find(l => l.id === selectedLayer)?.name || 'Unknown Layer';
+  };
+
+  const isLayerMismatch = (result) => {
+    if (selectedLayer === 'all') return false;
+    const selName = layers.find(l => l.id === selectedLayer)?.name || '';
+    return result.layer !== selName;
+  };
+
+  const LayerBadge = ({ result }) => {
+    const mismatch = isLayerMismatch(result);
+    const dotColor = result.layerColor || '#6B7280';
+    return (
+      <div style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '6px',
+        background: mismatch ? '#FEE2E2' : '#F3F4F6',
+        color: mismatch ? '#EF4444' : '#374151',
+        borderRadius: '8px',
+        padding: '4px 10px',
+        fontSize: '12px',
+        fontWeight: 500,
+        transition: 'all 0.2s',
+      }}>
+        {/* Colored dot */}
+        <span style={{
+          width: '7px',
+          height: '7px',
+          borderRadius: '50%',
+          background: mismatch ? '#EF4444' : dotColor,
+          flexShrink: 0,
+          display: 'inline-block',
+        }} />
+        {result.layer}
+      </div>
+    );
+  };
+
   const IdentifyResults = () => (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '12px', borderBottom: `1px solid ${DS.borderLight}`, marginBottom: '12px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '12px', borderBottom: `1px solid ${DS.borderLight}`, marginBottom: '4px' }}>
         <button 
           onClick={() => setStep(1)} 
-          style={{ background: '#FFFFFF', border: `1px solid ${DS.border}`, borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+          style={{ background: DS.bgSecondary, border: `1px solid ${DS.border}`, borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
         >
-          <ChevronRight size={18} style={{ transform: 'rotate(180deg)', color: DS.textLabel }} />
+          <ChevronRight size={18} style={{ transform: 'rotate(180deg)', color: DS.textPrimary }} />
         </button>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: '16px', fontWeight: 500, color: DS.textPrimary }}>Identify Results</div>
-          <div style={{ fontSize: '12px', color: DS.textSecondary, marginTop: '2px' }}>Click on map to identify more</div>
+          {/* ── Selected Layer Indicator ── */}
+          <div style={{ fontSize: '12px', color: DS.textSecondary, marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            Selected Layer:
+            <span style={{ color: '#111827', fontWeight: 500 }}>{getSelectedLayerName()}</span>
+          </div>
         </div>
         <span style={{ fontSize: '12px', fontWeight: 500, color: DS.primary, background: DS.primaryLight, padding: '2px 10px', borderRadius: '4px' }}>
           {results.length} Found
         </span>
       </div>
 
-      {/* Scrollable Content */}
-      <div className="no-scrollbar" style={{ flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
-        {/* Multi-result Tabs/Chips */}
-        {results.length > 1 && (
-          <div style={{ marginBottom: '16px' }}>
-            <div style={{ display: 'flex', overflowX: 'auto', gap: '8px', paddingBottom: '8px', className: 'no-scrollbar' }}>
-              {results.map((r, i) => (
-                <button 
-                  key={r.id}
-                  onClick={() => setActiveFeatureIndex(i)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    whiteSpace: 'nowrap',
-                    background: activeFeatureIndex === i ? DS.primary : '#fff',
-                    color: activeFeatureIndex === i ? '#fff' : DS.textSecondary,
-                    border: `1px solid ${activeFeatureIndex === i ? DS.primary : DS.border}`,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {r.attributes['Building Name'] || `Feature ${i+1}`}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Attribute Card */}
-        <div style={{ background: '#FFFFFF', border: `1px solid ${DS.border}`, borderRadius: DS.radiusCard, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', marginBottom: '12px' }}>
-          <div style={{ padding: '12px 16px', background: '#FFFFFF', borderBottom: `1px solid ${DS.borderLight}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', fontWeight: 500, color: DS.textPrimary }}>{results[activeFeatureIndex].layer}</span>
-            <span style={{ fontSize: '11px', color: DS.textSecondary, fontWeight: 500 }}>OBJECTID: {results[activeFeatureIndex].id}</span>
-          </div>
-          <div>
-            {Object.entries(results[activeFeatureIndex].attributes).map(([key, value], i, arr) => (
-              <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 16px', borderBottom: i < arr.length - 1 ? `1px solid ${DS.borderLight}` : 'none' }}>
-                <span style={{ fontSize: '13px', color: DS.textSecondary, fontWeight: 500 }}>{key}</span>
-                <span style={{ fontSize: '13px', fontWeight: 600, color: DS.textPrimary, flex: 1, textAlign: 'right', paddingLeft: '20px' }}>{value}</span>
+      {/* Scrollable Content — stacked section cards, no tabs */}
+      <div className="no-scrollbar" style={{ flex: 1, overflowY: 'auto', paddingRight: '4px', paddingTop: '10px' }}>
+        {results.map((result) => (
+          <div key={result.id} style={{ marginBottom: '12px' }}>
+            {/* Attribute Card */}
+            <div style={{ background: DS.bgSecondary, border: `1px solid ${DS.border}`, borderRadius: DS.radiusCard, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+              {/* Card header: badge + OBJECTID on same row */}
+              <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${DS.borderLight}` }}>
+                <LayerBadge result={result} />
+                <span style={{ fontSize: '11px', color: DS.textSecondary, fontWeight: 500, whiteSpace: 'nowrap', marginLeft: '8px' }}>
+                  OBJECTID: {result.id}
+                </span>
               </div>
-            ))}
+
+              {/* Attribute rows */}
+              <div>
+                {Object.entries(result.attributes).map(([key, value], j, arr) => (
+                  <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '11px 16px', borderBottom: j < arr.length - 1 ? `1px solid ${DS.borderLight}` : 'none' }}>
+                    <span style={{ fontSize: '13px', color: DS.textSecondary, fontWeight: 500 }}>{key}</span>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: DS.textPrimary, flex: 1, textAlign: 'right', paddingLeft: '20px' }}>{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Mismatch warning below this card */}
+            {isLayerMismatch(result) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: '#FFF7F7', border: '1px solid #FECACA', borderRadius: '8px', fontSize: '12px', color: '#B91C1C', marginTop: '6px' }}>
+                <span style={{ fontSize: '14px' }}>⚠️</span>
+                This result is from a different layer than your selection.
+              </div>
+            )}
           </div>
-        </div>
+        ))}
       </div>
 
       {/* Fixed Footer with Export */}
@@ -464,7 +504,7 @@ const IdentifyTool = ({ view, layers }) => {
   );
 
   return (
-    <div style={{ paddingTop: '20px', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+    <div style={{ padding: '12px 0 20px 0', display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
       {step === 1 ? <IdentifySetup /> : <IdentifyResults />}
       {showExportModal && <ExportModal />}
     </div>

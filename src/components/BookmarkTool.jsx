@@ -236,7 +236,7 @@ export default function BookmarkTool({ view }) {
       </div>
 
       {/* ── SCROLLABLE LIST ── */}
-      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', paddingRight: '8px' }}>
+      <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
         <div style={{ ...labelStyle, marginTop: '10px' }}>Saved Locations</div>
         
         {bookmarks.length === 0 ? (
@@ -281,9 +281,9 @@ export default function BookmarkTool({ view }) {
               <div style={{ display: 'flex', gap: '8px', marginLeft: '12px' }}>
                 {editingId === item.id ? (
                   <>
-                    <button style={{ padding: '6px' }} onClick={updateLocation} title="Update extent"><RefreshCw size={16} color={DS.primary} /></button>
-                    <button style={{ padding: '6px' }} onClick={saveEdit}><Check size={18} color={DS.primary} /></button>
-                    <button style={{ padding: '6px' }} onClick={(e) => { e.stopPropagation(); setEditingId(null); }}><X size={18} color={DS.textSecondary} /></button>
+                    <button style={{ padding: '6px', background: 'none', border: 'none', cursor: 'pointer' }} onClick={updateLocation} title="Update extent"><RefreshCw size={16} color={DS.primary} /></button>
+                    <button style={{ padding: '6px', background: 'none', border: 'none', cursor: 'pointer' }} onClick={saveEdit}><Check size={18} color={DS.primary} /></button>
+                    <button style={{ padding: '6px', background: 'none', border: 'none', cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); setEditingId(null); }}><X size={18} color={DS.textSecondary} /></button>
                   </>
                 ) : confirmDeleteId === item.id ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -293,8 +293,8 @@ export default function BookmarkTool({ view }) {
                   </div>
                 ) : (
                   <>
-                    <button style={{ padding: '6px', color: DS.textSecondary }} onClick={(e) => startEditing(e, item)}><Edit2 size={16} /></button>
-                    <button style={{ padding: '6px', color: DS.primary }} onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(item.id); }}><Trash2 size={16} /></button>
+                    <button style={{ padding: '6px', color: DS.textSecondary, background: 'none', border: 'none', cursor: 'pointer' }} onClick={(e) => startEditing(e, item)}><Edit2 size={16} /></button>
+                    <button style={{ padding: '6px', color: DS.primary, background: 'none', border: 'none', cursor: 'pointer' }} onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(item.id); }}><Trash2 size={16} /></button>
                   </>
                 )}
               </div>

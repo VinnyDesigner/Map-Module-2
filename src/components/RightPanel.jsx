@@ -97,7 +97,7 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
       </div>
 
       {activePanel === 'layers' && (
-        <div style={{ padding: '8px 16px 10px 16px' }}>
+        <div style={{ padding: '8px 16px 10px 16px', position: 'relative', zIndex: 1 }}>
           <div style={{
             position: 'relative',
             display: 'flex',
@@ -127,7 +127,7 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
       )}
       
       {/* Container ensures scrollbar doesn't reach the absolute edges by utilizing padding */}
-      <div style={{ flex: 1, padding: '0 16px 20px 16px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, padding: '0 16px 20px 16px', overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
         {activePanel === 'identify' && (
           <IdentifyTool view={mapView} layers={layers} />
         )}
@@ -149,7 +149,7 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
         )}
 
         {activePanel === 'data-request' && (
-          <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'hidden', display: 'flex', flexDirection: 'column', paddingRight: '8px', paddingTop: '16px' }}>
+          <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'hidden', display: 'flex', flexDirection: 'column', paddingTop: '16px' }}>
             <DataRequestTool view={mapView} />
           </div>
         )}
@@ -161,7 +161,7 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
         )}
 
         {['layers', 'navigation', 'bookmark'].includes(activePanel) && (
-          <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', overflowX: 'auto', paddingRight: '8px' }}>
+          <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
             {activePanel === 'layers' && (
               <Accordion key={`reset-${resetToken}`} items={filteredLayers} onToggleLayer={onToggleLayer} />
             )}
