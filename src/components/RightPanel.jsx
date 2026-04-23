@@ -10,55 +10,30 @@ import SearchTool from './SearchTool';
 import PrintTool from './PrintTool';
 import DataRequestTool from './DataRequestTool';
 import CADTool from './CADTool';
+import { useLanguage } from '../App';
 
-const IdentifyForm = ({ layers }) => (
-  <div className="parcel-query-form">
-    <div className="form-group">
-      <label className="form-label">Select Layer</label>
-      <select className="form-select">
-        <option>All Visible Layers</option>
-        {layers.map(l => <option key={l.id}>{l.name}</option>)}
-      </select>
-    </div>
-    <div className="form-group">
-      <label className="form-label">Identify Modes</label>
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-        <button className="btn btn-secondary" style={{ flex: 1, padding: '8px', display: 'flex', justifyContent: 'center' }} title="Point Identify"><MousePointerClick size={18} /></button>
-        <button className="btn btn-secondary" style={{ flex: 1, padding: '8px', display: 'flex', justifyContent: 'center' }} title="Rectangle Identify"><Square size={18} /></button>
-        <button className="btn btn-secondary" style={{ flex: 1, padding: '8px', display: 'flex', justifyContent: 'center' }} title="Polygon Identify"><Hexagon size={18} /></button>
-      </div>
-      <div className="btn-group">
-        <button className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}><Download size={16} /> Export</button>
-        <button className="btn btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'center' }}><Trash2 size={16} /> Clear</button>
-      </div>
-    </div>
-    <div className="form-group">
-      <label className="form-label">Results</label>
-      <div style={{ height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed rgba(0,0,0,0.1)', borderRadius: '8px', color: '#888', fontSize: '13px' }}>
-        No features identified yet.
-      </div>
-    </div>
-  </div>
-);
 /**
  * RightPanel - Contextual Floating Glass Panel
  */
 const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers, isDirty, mapView }) => {
+  const { language, t } = useLanguage();
   const [searchQuery, setSearchQuery] = React.useState('');
   const [resetToken, setResetToken] = React.useState(0);
 
+  const isAR = language === 'ar';
+
   const getPanelTitle = () => {
     switch(activePanel) {
-      case 'layers':       return 'Layers';
-      case 'identify':     return 'Identify';
-      case 'measure':      return 'Measure';
-      case 'draw':         return 'Draw';
-      case 'search':       return 'Search';
-      case 'navigation':   return 'Navigation';
-      case 'bookmark':     return 'Bookmarks';
-      case 'print':        return 'Print';
-      case 'data-request': return 'Data Request';
-      case 'cad':          return 'CAD Visualization';
+      case 'layers':       return t.panels.layers;
+      case 'identify':     return t.panels.identify;
+      case 'measure':      return t.panels.measure;
+      case 'draw':         return t.panels.draw;
+      case 'search':       return t.panels.search;
+      case 'navigation':   return t.panels.navigation;
+      case 'bookmark':     return t.panels.bookmark;
+      case 'print':        return t.panels.print;
+      case 'data-request': return t.panels.dataRequest;
+      case 'cad':          return t.panels.cad;
       default:             return 'Details';
     }
   };
@@ -86,7 +61,14 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
     : layers;
 
   return (
-    <div className={`glass-panel ${activePanel ? 'open' : 'closed'}`}>
+    <div 
+      className={`glass-panel ${activePanel ? 'open' : 'closed'}`}
+      style={{
+        right: isAR ? 'auto' : '20px',
+        left: isAR ? '20px' : 'auto',
+        direction: isAR ? 'rtl' : 'ltr'
+      }}
+    >
       <div className="panel-header">
         <h2 className="panel-title">{getPanelTitle()}</h2>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -103,17 +85,26 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
             display: 'flex',
             alignItems: 'center',
           }}>
-            <Search size={15} color="#6B7280" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+            <Search 
+              size={15} 
+              color="#6B7280" 
+              style={{ 
+                position: 'absolute', 
+                left: isAR ? 'auto' : '10px', 
+                right: isAR ? '10px' : 'auto',
+                pointerEvents: 'none' 
+              }} 
+            />
             <input
               type="text"
               className="layer-search-input"
-              placeholder="Search layers..."
+              placeholder={t.layers.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
                 height: '34px',
-                padding: '0 12px 0 32px',
+                padding: isAR ? '0 32px 0 12px' : '0 12px 0 32px',
                 background: 'rgba(0, 0, 0, 0.03)',
                 border: 'none',
                 borderBottom: '1px solid #E5E7EB',
@@ -122,6 +113,7 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
                 color: '#111827',
                 boxSizing: 'border-box',
                 borderRadius: '4px',
+                textAlign: 'inherit'
               }}
             />
             <style>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Ruler, Maximize, MapPin, Plus } from 'lucide-react';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -17,7 +18,7 @@ const DS = {
 };
 
 /* ── Style helpers ───────────────────────────────────────────── */
-const selectStyle = {
+const selectStyle = (isAR) => ({
   height: '36px',
   borderRadius: '8px',
   border: `1px solid ${DS.border}`,
@@ -29,8 +30,9 @@ const selectStyle = {
   outline: 'none',
   cursor: 'pointer',
   appearance: 'auto',
-  boxSizing: 'border-box'
-};
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
 const modeCard = (active) => ({
   flex: 1,
@@ -51,26 +53,15 @@ const modeCard = (active) => ({
   boxSizing: 'border-box',
 });
 
-const sectionStyle = {
-  background: DS.white,
-  borderRadius: DS.radiusLg,
-  padding: '16px',
-  border: `1px solid ${DS.borderLight}`,
-  backdropFilter: DS.glassBlur,
-  WebkitBackdropFilter: DS.glassBlur,
-  marginBottom: '20px',
-  boxSizing: 'border-box'
-};
-
-const labelStyle = {
+const labelStyle = (isAR) => ({
   display: 'block',
   fontSize: '14px',
   fontWeight: 500,
   color: DS.textLabel,
-  marginBottom: '10px',
-};
+  marginBottom: '10px'
+});
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -85,10 +76,10 @@ const btnPrimary = (disabled) => ({
   padding: '0 20px',
   cursor: disabled ? 'not-allowed' : 'pointer',
   transition: 'background 0.2s',
-  whiteSpace: 'nowrap',
+  whiteSpace: 'nowrap'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -103,13 +94,14 @@ const btnSecondary = {
   padding: '0 20px',
   cursor: 'pointer',
   transition: 'all 0.2s',
-  whiteSpace: 'nowrap',
-};
+  whiteSpace: 'nowrap'
+});
 
 /**
  * MeasureTool — Redesigned GIS Measure functionality
  */
 const MeasureTool = ({ view }) => {
+  const { language, t } = useLanguage();
   const [activeMode, setActiveMode] = useState(null); // 'area', 'distance', 'coordinate'
   
   // Units state
@@ -126,6 +118,8 @@ const MeasureTool = ({ view }) => {
   const vmsRef = useRef({ distance: null, area: null });
   const watchersRef = useRef([]);
   const clickHandlerRef = useRef(null);
+
+  const isAR = language === 'ar';
 
   // 1) Initialize ViewModels
   useEffect(() => {
@@ -316,9 +310,9 @@ const MeasureTool = ({ view }) => {
         {/* ── MEASURE TYPE SELECTION ── */}
         <div style={{ marginBottom: '20px', display: 'flex', gap: '12px' }}>
           {[
-            { id: 'area', icon: <Maximize size={20} />, label: 'Area' },
-            { id: 'distance', icon: <Ruler size={20} />, label: 'Distance' },
-            { id: 'coordinate', icon: <MapPin size={20} />, label: 'Coordinate' },
+            { id: 'area', icon: <Maximize size={20} />, label: t.measure.area },
+            { id: 'distance', icon: <Ruler size={20} />, label: t.measure.distance },
+            { id: 'coordinate', icon: <MapPin size={20} />, label: t.measure.coordinate },
           ].map(m => (
             <button
               key={m.id}
@@ -333,25 +327,25 @@ const MeasureTool = ({ view }) => {
 
         {/* ── COORDINATE SYSTEM ── */}
         <div style={{ marginBottom: '20px' }}>
-          <div style={labelStyle}>Coordinate System</div>
-          <select style={selectStyle} disabled>
-            <option>WKID: 4326 Lat Long</option>
+          <div style={labelStyle(isAR)}>{t.measure.coordinateSystem}</div>
+          <select style={selectStyle(isAR)} disabled>
+            <option>{t.navigation.wkidLabel}</option>
           </select>
         </div>
 
         {/* ── CONDITIONAL UNITS ── */}
         {activeMode === 'area' && (
           <div style={{ marginBottom: '20px' }}>
-            <div style={labelStyle}>Area Unit</div>
+            <div style={labelStyle(isAR)}>{t.measure.areaUnit}</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', rowGap: '16px' }}>
               {[
-                { value: 'square-meters', label: 'Sq.Meters' },
-                { value: 'square-kilometers', label: 'Sq.Kilometre' },
-                { value: 'square-miles', label: 'Sq.Miles' },
-                { value: 'square-feet', label: 'Sq.Feet' },
-                { value: 'hectares', label: 'Hectares' },
+                { value: 'square-meters', label: t.measure.units.sqMeters },
+                { value: 'square-kilometers', label: t.measure.units.sqKilometers },
+                { value: 'square-miles', label: t.measure.units.sqMiles },
+                { value: 'square-feet', label: t.measure.units.sqFeet },
+                { value: 'hectares', label: t.measure.units.hectares },
               ].map(opt => (
-                <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: DS.textMid, cursor: 'pointer' }}>
+                <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: DS.textSecondary, cursor: 'pointer' }}>
                   <input
                     type="radio"
                     name="areaUnit"
@@ -360,7 +354,7 @@ const MeasureTool = ({ view }) => {
                     onChange={(e) => setAreaUnit(e.target.value)}
                     style={{ accentColor: DS.primary }}
                   />
-                  {opt.label}
+                  <span>{opt.label}</span>
                 </label>
               ))}
             </div>
@@ -369,13 +363,13 @@ const MeasureTool = ({ view }) => {
 
         {activeMode === 'distance' && (
           <div style={{ marginBottom: '20px' }}>
-            <div style={labelStyle}>Distance Unit</div>
+            <div style={labelStyle(isAR)}>{t.measure.distanceUnit}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', rowGap: '16px' }}>
               {[
-                { value: 'meters', label: 'Meters' },
-                { value: 'kilometers', label: 'Kilometers' },
+                { value: 'meters', label: t.measure.units.meters },
+                { value: 'kilometers', label: t.measure.units.kilometers },
               ].map(opt => (
-                <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: DS.textMid, cursor: 'pointer', flex: '0 0 calc(50% - 6px)' }}>
+                <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: DS.textSecondary, cursor: 'pointer', flex: '0 0 calc(50% - 6px)' }}>
                   <input
                     type="radio"
                     name="distanceUnit"
@@ -384,7 +378,7 @@ const MeasureTool = ({ view }) => {
                     onChange={(e) => setDistanceUnit(e.target.value)}
                     style={{ accentColor: DS.primary }}
                   />
-                  {opt.label}
+                  <span>{opt.label}</span>
                 </label>
               ))}
             </div>
@@ -394,60 +388,60 @@ const MeasureTool = ({ view }) => {
         {/* ── RESULT SECTION (Modern Table-style) ── */}
         <div style={{ background: '#fff', border: `1px solid ${DS.border}`, borderRadius: DS.radiusCard, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', marginBottom: '20px' }}>
           <div style={{ padding: '12px 16px', background: DS.bgSecondary, borderBottom: `1px solid ${DS.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textPrimary }}>Measurement Details</span>
-            <span style={{ fontSize: '12px', color: DS.textSecondary, fontWeight: 500, textTransform: 'uppercase' }}>{activeMode || 'No Mode'}</span>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textPrimary }}>{t.measure.details}</span>
+            <span style={{ fontSize: '12px', color: DS.textSecondary, fontWeight: 500, textTransform: 'uppercase' }}>{activeMode ? t.measure[activeMode] : t.measure.noMode}</span>
           </div>
 
           <div>
             {!(distanceValue || areaValue || coordinateValue) ? (
               <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-                <div style={{ fontSize: '14px', color: DS.textSecondary }}>Start to measure by clicking on the map</div>
+                <div style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.startInstruction}</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {activeMode === 'area' && areaValue !== null && (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${DS.borderLight}` }}>
-                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>Area</span>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{areaValue.toFixed(2)} {formatAreaUnit(areaUnit)}</span>
+                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.area}</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }} dir="ltr">{areaValue.toFixed(2)} {formatAreaUnit(areaUnit)}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px' }}>
-                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>Perimeter</span>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{perimeterValue.toFixed(2)} {formatPerimeterUnit(areaUnit)}</span>
+                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.perimeter}</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }} dir="ltr">{perimeterValue.toFixed(2)} {formatPerimeterUnit(areaUnit)}</span>
                     </div>
                   </>
                 )}
 
                 {activeMode === 'distance' && distanceValue !== null && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px' }}>
-                    <span style={{ fontSize: '14px', color: DS.textSecondary }}>Distance</span>
-                    <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{distanceValue.toFixed(2)} {formatDistanceUnit(distanceUnit)}</span>
+                    <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.distance}</span>
+                    <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }} dir="ltr">{distanceValue.toFixed(2)} {formatDistanceUnit(distanceUnit)}</span>
                   </div>
                 )}
 
                 {activeMode === 'coordinate' && coordinateValue !== null && (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${DS.borderLight}` }}>
-                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>Latitude</span>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lat.toFixed(4)}</span>
+                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.latitude}</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }} dir="ltr">{coordinateValue.lat.toFixed(4)}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px' }}>
-                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>Longitude</span>
-                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lng.toFixed(4)}</span>
+                      <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.measure.longitude}</span>
+                      <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }} dir="ltr">{coordinateValue.lng.toFixed(4)}</span>
                     </div>
                   </>
                 )}
+              </div>
+            )}
           </div>
-        )}
-          </div>
-      </div>   {/* close result card */}
+        </div>
       </div>   {/* close scrollable content */}
 
       {/* ── FIXED FOOTER ── */}
       <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', padding: '16px 0 4px 0', borderTop: `1px solid ${DS.borderLight}`, flexShrink: 0 }}>
-        <button style={btnSecondary} onClick={handleClear}>Clear</button>
-        <button style={btnPrimary(!activeMode)} onClick={startNewMeasurement}>
-          New Measurement
+        <button style={btnSecondary(isAR)} onClick={handleClear}>{t.measure.clear}</button>
+        <button style={btnPrimary(!activeMode, isAR)} onClick={startNewMeasurement}>
+          {t.measure.newMeasure}
         </button>
       </div>
     </div>

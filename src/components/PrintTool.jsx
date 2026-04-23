@@ -5,6 +5,7 @@ import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
 import SketchViewModel from '@arcgis/core/widgets/Sketch/SketchViewModel';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -29,7 +30,7 @@ const labelStyle = {
   marginBottom: '8px',
 };
 
-const inputStyle = {
+const inputStyle = (isAR) => ({
   width: '100%',
   height: '36px',
   borderRadius: '8px',
@@ -39,10 +40,11 @@ const inputStyle = {
   fontSize: '14px',
   color: DS.textPrimary,
   outline: 'none',
-  boxSizing: 'border-box'
-};
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -60,7 +62,7 @@ const btnPrimary = (disabled) => ({
   width: '100%'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -76,7 +78,7 @@ const btnSecondary = {
   cursor: 'pointer',
   width: '100%',
   transition: 'all 0.2s'
-};
+});
 
 const cardStyle = {
   background: '#FFFFFF',
@@ -92,6 +94,7 @@ const dividerStyle = {
 };
 
 export default function PrintTool({ view, layers }) {
+  const { language, t } = useLanguage();
   const [template, setTemplate] = useState('a4-portrait');
   const [scale, setScale] = useState('1:5000');
   const [areaMode, setAreaMode] = useState('current'); // 'current' | 'select'
@@ -103,6 +106,8 @@ export default function PrintTool({ view, layers }) {
 
   // Refs for map interaction
   const refs = useRef({ layer: null, sketch: null, areaGraphic: null });
+
+  const isAR = language === 'ar';
 
   // 1. Initialize GraphicsLayer and Sketch
   useEffect(() => {
@@ -146,28 +151,26 @@ export default function PrintTool({ view, layers }) {
 
   // 3. Print Action (Using html2canvas as requested)
   const handlePrint = async () => {
-    console.log("Print button clicked"); // Step 2: Log click event
-    
-    const viewDiv = document.getElementById('viewDiv'); // Step 3: Capture map container
+    const viewDiv = document.getElementById('viewDiv');
     if (!viewDiv) {
-      alert("Error: Map container (viewDiv) not found.");
+      alert(t.print.errorContainer);
       return;
     }
 
     setLoading(true);
     
     try {
-      // Step 4: Use html2canvas to capture map
+      // Capture map
       const canvas = await html2canvas(viewDiv, {
         useCORS: true,
         logging: false,
         allowTaint: true,
-        scale: 2 // Improve quality
+        scale: 2
       });
 
       const imgData = canvas.toDataURL('image/jpeg', 0.9);
 
-      // Step 4: Generate PDF using jsPDF
+      // Generate PDF
       const [pType, orientation] = template.split('-');
       const pdfOrientation = orientation === 'portrait' ? 'p' : 'l';
       const doc = new jsPDF(pdfOrientation, 'mm', pType);
@@ -180,7 +183,7 @@ export default function PrintTool({ view, layers }) {
       // Header
       doc.setFontSize(16);
       doc.setTextColor(DS.primary);
-      doc.text("MAP EXPORT", margin, 15);
+      doc.text(t.print.exportTitle, margin, 15);
       
       // Image
       const imgProps = doc.getImageProperties(imgData);
@@ -204,7 +207,7 @@ export default function PrintTool({ view, layers }) {
       setLoading(false);
     } catch (err) {
       console.error('Print error:', err);
-      alert('Failed to generate PDF. Check console for details.');
+      alert(t.print.errorGenerate);
       setLoading(false);
     }
   };
@@ -212,13 +215,7 @@ export default function PrintTool({ view, layers }) {
   const [previewImage, setPreviewImage] = useState(null);
 
   const handlePreview = async () => {
-    alert("Preview feature is using the new capture logic. For now, please use the Print button to download and verify.");
-  };
-
-  const handleClear = () => {
-    setAreaMode('current');
-    setScale('1:5000');
-    if (refs.current.layer) refs.current.layer.removeAll();
+    alert(t.print.previewWarning);
   };
 
   return (
@@ -231,25 +228,25 @@ export default function PrintTool({ view, layers }) {
         <div style={cardStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <Layout size={16} color={DS.primary} />
-            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>Template & Scale</span>
+            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>{t.print.templateScale}</span>
           </div>
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div>
-              <div style={labelStyle}>Select Template</div>
-              <select style={inputStyle} value={template} onChange={e => setTemplate(e.target.value)}>
-                <option value="a4-portrait">A4 Portrait</option>
-                <option value="a4-landscape">A4 Landscape</option>
-                <option value="a3-portrait">A3 Portrait</option>
-                <option value="a3-landscape">A3 Landscape</option>
+              <div style={labelStyle}>{t.print.selectTemplate}</div>
+              <select style={inputStyle(isAR)} value={template} onChange={e => setTemplate(e.target.value)}>
+                <option value="a4-portrait">{t.print.templates.a4Portrait}</option>
+                <option value="a4-landscape">{t.print.templates.a4Landscape}</option>
+                <option value="a3-portrait">{t.print.templates.a3Portrait}</option>
+                <option value="a3-landscape">{t.print.templates.a3Landscape}</option>
               </select>
             </div>
             <div>
-              <div style={labelStyle}>Map Scale</div>
+              <div style={labelStyle}>{t.print.mapScale}</div>
               <input 
                 type="text" 
-                style={inputStyle} 
-                placeholder="e.g. 1:5000" 
+                style={inputStyle(isAR)} 
+                placeholder={t.print.scalePlaceholder} 
                 value={scale} 
                 onChange={e => setScale(e.target.value)} 
               />
@@ -263,37 +260,37 @@ export default function PrintTool({ view, layers }) {
         <div style={cardStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <Maximize size={16} color={DS.primary} />
-            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>Area Selection</span>
+            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>{t.print.areaSelection}</span>
           </div>
 
           <div style={{ display: 'flex', gap: '12px' }}>
             <button 
               onClick={() => setAreaMode('current')}
               style={{
-                ...btnSecondary,
+                ...btnSecondary(isAR),
                 background: areaMode === 'current' ? DS.primary : '#FFFFFF',
                 borderColor: areaMode === 'current' ? DS.primary : DS.border,
                 color: areaMode === 'current' ? '#FFFFFF' : DS.textLabel
               }}
             >
-              Current View
+              {t.print.currentView}
             </button>
             <button 
               onClick={() => setAreaMode('select')}
               style={{
-                ...btnSecondary,
+                ...btnSecondary(isAR),
                 background: areaMode === 'select' ? DS.primary : '#FFFFFF',
                 borderColor: areaMode === 'select' ? DS.primary : DS.border,
                 color: areaMode === 'select' ? '#FFFFFF' : DS.textLabel
               }}
             >
-              Select Area
+              {t.print.selectArea}
             </button>
           </div>
           {areaMode === 'select' && (
             <div style={{ marginTop: '12px', fontSize: '12px', color: DS.textSecondary, background: DS.borderLight, padding: '10px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Compass size={14} />
-              Define your print area by drawing a rectangle on the map.
+              <span>{t.print.areaInstruction}</span>
             </div>
           )}
         </div>
@@ -304,24 +301,24 @@ export default function PrintTool({ view, layers }) {
         <div style={cardStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <Download size={16} color={DS.primary} />
-            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>Output Options</span>
+            <span style={{ fontSize: '15px', fontWeight: 600, color: DS.textPrimary }}>{t.print.outputOptions}</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
-              <div style={labelStyle}>Format</div>
-              <select style={inputStyle} value={format} onChange={e => setFormat(e.target.value)}>
-                <option value="pdf">PDF</option>
-                <option value="jpg">Image (JPG)</option>
-                <option value="png">Image (PNG)</option>
+              <div style={labelStyle}>{t.print.format}</div>
+              <select style={inputStyle(isAR)} value={format} onChange={e => setFormat(e.target.value)}>
+                <option value="pdf">{t.print.formats.pdf}</option>
+                <option value="jpg">{t.print.formats.jpg}</option>
+                <option value="png">{t.print.formats.png}</option>
               </select>
             </div>
             <div>
-              <div style={labelStyle}>Quality</div>
-              <select style={inputStyle} value={quality} onChange={e => setQuality(e.target.value)}>
-                <option value="low">Draft (72 DPI)</option>
-                <option value="mid">Default (150 DPI)</option>
-                <option value="high">High (300 DPI)</option>
+              <div style={labelStyle}>{t.print.quality}</div>
+              <select style={inputStyle(isAR)} value={quality} onChange={e => setQuality(e.target.value)}>
+                <option value="low">{t.print.qualities.low}</option>
+                <option value="mid">{t.print.qualities.mid}</option>
+                <option value="high">{t.print.qualities.high}</option>
               </select>
             </div>
           </div>
@@ -334,11 +331,11 @@ export default function PrintTool({ view, layers }) {
           <div style={{ marginBottom: '16px' }}>
             <button 
               onClick={() => setShowLogs(!showLogs)}
-              style={{ ...btnSecondary, justifyContent: 'space-between', padding: '0 12px', marginBottom: '12px' }}
+              style={{ ...btnSecondary(isAR), justifyContent: 'space-between', padding: '0 12px', marginBottom: '12px' }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <List size={16} />
-                <span>Audit Log ({logs.length})</span>
+                <span>{t.print.auditLog} ({logs.length})</span>
               </div>
               <FileText size={16} />
             </button>
@@ -364,19 +361,19 @@ export default function PrintTool({ view, layers }) {
 
       {/* ── FIXED FOOTER ── */}
       <div style={{ padding: '16px 0', borderTop: `1px solid ${DS.borderLight}`, display: 'flex', gap: '12px', marginTop: '10px' }}>
-        <button style={btnSecondary} onClick={handlePreview} disabled={loading}>
-          <Eye size={16} /> Preview
+        <button style={btnSecondary(isAR)} onClick={handlePreview} disabled={loading}>
+          <Eye size={16} /> {t.print.previewBtn}
         </button>
-        <button style={{ ...btnPrimary(loading), flex: 2 }} onClick={handlePrint} disabled={loading}>
+        <button style={{ ...btnPrimary(loading, isAR), flex: 2 }} onClick={handlePrint} disabled={loading}>
           {loading ? (
             <>
               <Loader2 size={16} className="animate-spin" />
-              Generating...
+              {t.print.generating}
             </>
           ) : (
             <>
               <Printer size={16} />
-              Print
+              {t.print.printBtn}
             </>
           )}
         </button>
@@ -394,7 +391,7 @@ export default function PrintTool({ view, layers }) {
             display: 'flex', flexDirection: 'column', gap: '16px'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '18px', fontWeight: 600 }}>Print Preview</span>
+              <span style={{ fontSize: '18px', fontWeight: 600 }}>{t.print.previewTitle}</span>
               <button 
                 onClick={() => setPreviewImage(null)}
                 style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
@@ -408,9 +405,9 @@ export default function PrintTool({ view, layers }) {
               style={{ maxWidth: '100%', maxHeight: '70vh', borderRadius: '8px', border: `1px solid ${DS.border}` }} 
             />
             <div style={{ display: 'flex', gap: '12px' }}>
-              <button style={{ ...btnSecondary, flex: 1 }} onClick={() => setPreviewImage(null)}>Close</button>
-              <button style={{ ...btnPrimary(false), flex: 2 }} onClick={() => { setPreviewImage(null); handlePrint(true); }}>
-                Proceed to Download
+              <button style={{ ...btnSecondary(isAR), flex: 1 }} onClick={() => setPreviewImage(null)}>{t.print.closeBtn}</button>
+              <button style={{ ...btnPrimary(false, isAR), flex: 2 }} onClick={() => { setPreviewImage(null); handlePrint(true); }}>
+                {t.print.proceedBtn}
               </button>
             </div>
           </div>

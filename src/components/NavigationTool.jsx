@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ZoomIn, MapPin } from 'lucide-react';
 import Graphic from '@arcgis/core/Graphic';
 import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -26,7 +27,7 @@ const labelStyle = {
   marginBottom: '10px',
 };
 
-const inputStyle = {
+const inputStyle = (isAR) => ({
   width: '100%',
   height: '36px',
   borderRadius: '8px',
@@ -36,10 +37,11 @@ const inputStyle = {
   fontSize: '14px',
   color: DS.textPrimary,
   outline: 'none',
-  boxSizing: 'border-box'
-};
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -53,10 +55,10 @@ const btnPrimary = (disabled) => ({
   borderRadius: '8px',
   padding: '0 20px',
   cursor: disabled ? 'not-allowed' : 'pointer',
-  transition: 'background 0.2s',
+  transition: 'background 0.2s'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -69,10 +71,11 @@ const btnSecondary = {
   border: `1px solid ${DS.border}`,
   borderRadius: '8px',
   padding: '0 16px',
-  cursor: 'pointer',
-};
+  cursor: 'pointer'
+});
 
 export default function NavigationTool({ view }) {
+  const { language, t } = useLanguage();
   const [scaleInput, setScaleInput] = useState('');
   const [feedback, setFeedback] = useState(null);
   const [scaleError, setScaleError] = useState(false);
@@ -81,6 +84,8 @@ export default function NavigationTool({ view }) {
   const [captureActive, setCaptureActive] = useState(false);
   const clickHandlerRef = useRef(null);
   const navLayerRef = useRef(null);
+
+  const isAR = language === 'ar';
 
   // Click handler to capture coordinates
   useEffect(() => {
@@ -149,7 +154,7 @@ export default function NavigationTool({ view }) {
     setCoordinateValue(null);
     setCaptureActive(false);
     if (navLayerRef.current) navLayerRef.current.removeAll();
-    triggerFeedback('Navigation cleared');
+    triggerFeedback(t.navigation.clearedMessage);
   };
 
   const handleZoomToScale = () => {
@@ -158,8 +163,8 @@ export default function NavigationTool({ view }) {
     if (view) {
       if (navLayerRef.current) navLayerRef.current.removeAll();
       view.goTo({ scale: parsedScale }, { duration: 1000 })
-        .then(() => triggerFeedback(`Zoomed to scale 1:${parsedScale}`))
-        .catch(() => triggerFeedback('Scale zoom failed', 'error'));
+        .then(() => triggerFeedback(`${t.navigation.zoomSuccess}${parsedScale}`))
+        .catch(() => triggerFeedback(t.navigation.zoomError, 'error'));
     }
   };
 
@@ -190,13 +195,13 @@ export default function NavigationTool({ view }) {
 
         {/* ── SECTION 1: ZOOM TO SCALE ── */}
         <div style={{ marginBottom: '24px' }}>
-          <div style={labelStyle}>Zoom to Scale</div>
+          <div style={labelStyle}>{t.navigation.zoomToScale}</div>
           <div style={{ display: 'flex', gap: '12px' }}>
             <div style={{ flex: 1 }}>
               <input 
                 type="text" 
-                style={{ ...inputStyle, borderColor: scaleError ? DS.primary : DS.border }} 
-                placeholder="e.g. 1000 or 1:1000"
+                style={{ ...inputStyle(isAR), borderColor: scaleError ? DS.primary : DS.border }} 
+                placeholder={t.navigation.scalePlaceholder}
                 value={scaleInput}
                 onChange={(e) => {
                   setScaleInput(e.target.value);
@@ -204,14 +209,14 @@ export default function NavigationTool({ view }) {
                 }}
                 onKeyDown={(e) => e.key === 'Enter' && handleZoomToScale()}
               />
-              {scaleError && <div style={{ fontSize: '12px', color: DS.primary, marginTop: '4px' }}>Please enter a valid scale format</div>}
+              {scaleError && <div style={{ fontSize: '12px', color: DS.primary, marginTop: '4px' }}>{t.navigation.scaleError}</div>}
             </div>
             <button 
-              style={btnPrimary(!parsedScale)} 
+              style={btnPrimary(!parsedScale, isAR)} 
               onClick={handleZoomToScale}
               disabled={!parsedScale}
             >
-              <ZoomIn size={16} /> Zoom
+              <ZoomIn size={16} /> {t.navigation.zoomBtn}
             </button>
           </div>
         </div>
@@ -220,12 +225,12 @@ export default function NavigationTool({ view }) {
 
         {/* ── SECTION 2: COORDINATES ── */}
         <div style={{ marginBottom: '24px' }}>
-          <div style={{ ...labelStyle, marginBottom: '4px' }}>Go to XY</div>
-          <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '16px' }}>Click on the map to grab coordinates</div>
+          <div style={{ ...labelStyle, marginBottom: '4px' }}>{t.navigation.goToXY}</div>
+          <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '16px' }}>{t.navigation.coordinateInstruction}</div>
           
           <button 
             style={{ 
-              ...btnSecondary, 
+              ...btnSecondary(isAR), 
               width: '100%', 
               marginBottom: '16px',
               background: captureActive ? DS.primaryLight : '#FFFFFF',
@@ -234,21 +239,21 @@ export default function NavigationTool({ view }) {
             }} 
             onClick={() => setCaptureActive(!captureActive)}
           >
-             <MapPin size={16} /> {captureActive ? 'Capturing...' : 'Capture Coordinates'}
+             <MapPin size={16} /> {captureActive ? t.navigation.capturingBtn : t.navigation.captureBtn}
           </button>
           
           {coordinateValue && (
             <div style={{ background: '#fff', border: `1px solid ${DS.border}`, borderRadius: DS.radiusCard, overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
               <div style={{ padding: '12px 16px', background: DS.bgSecondary, borderBottom: `1px solid ${DS.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '13px', fontWeight: 500, color: DS.textPrimary }}>Coordinate System</span>
-                <span style={{ fontSize: '12px', color: DS.textSecondary, fontWeight: 500 }}>WKID: 4326 Lat Long</span>
+                <span style={{ fontSize: '13px', fontWeight: 500, color: DS.textPrimary }}>{t.navigation.coordinateSystem}</span>
+                <span style={{ fontSize: '12px', color: DS.textSecondary, fontWeight: 500 }}>{t.navigation.wkidLabel}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${DS.borderLight}` }}>
-                <span style={{ fontSize: '14px', color: DS.textSecondary }}>Latitude</span>
+                <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.navigation.latitude}</span>
                 <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lat.toFixed(4)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px' }}>
-                <span style={{ fontSize: '14px', color: DS.textSecondary }}>Longitude</span>
+                <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.navigation.longitude}</span>
                 <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{coordinateValue.lng.toFixed(4)}</span>
               </div>
             </div>
@@ -258,8 +263,8 @@ export default function NavigationTool({ view }) {
 
       {/* ── FIXED FOOTER ── */}
       <div style={{ padding: '16px 0', borderTop: `1px solid ${DS.borderLight}`, display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
-        <button style={btnSecondary} onClick={handleClear}>
-          Clear All
+        <button style={btnSecondary(isAR)} onClick={handleClear}>
+          {t.navigation.clearAll}
         </button>
       </div>
 

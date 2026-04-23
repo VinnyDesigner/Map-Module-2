@@ -5,6 +5,7 @@ import {
   AlertCircle, Circle, Hexagon, History, ChevronLeft
 } from 'lucide-react';
 import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -29,7 +30,7 @@ const containerStyle = {
   overflow: 'hidden',
 };
 
-const inputStyle = (hasErr) => ({
+const inputStyle = (hasErr, isAR) => ({
   width: '100%',
   height: '36px',
   borderRadius: '8px',
@@ -40,10 +41,11 @@ const inputStyle = (hasErr) => ({
   color: DS.textPrimary,
   marginBottom: '4px',
   outline: 'none',
-  boxSizing: 'border-box'
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
 });
 
-const textareaStyle = (hasErr) => ({
+const textareaStyle = (hasErr, isAR) => ({
   width: '100%',
   borderRadius: '8px',
   border: `1px solid ${hasErr ? DS.primary : DS.border}`,
@@ -56,7 +58,8 @@ const textareaStyle = (hasErr) => ({
   fontFamily: 'inherit',
   marginBottom: '4px',
   outline: 'none',
-  boxSizing: 'border-box'
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
 });
 
 const labelStyle = {
@@ -67,7 +70,7 @@ const labelStyle = {
   marginBottom: '6px',
 };
 
-const btnPrimary = {
+const btnPrimary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -82,10 +85,10 @@ const btnPrimary = {
   padding: '0 20px',
   cursor: 'pointer',
   transition: 'background 0.2s',
-  width: '100%',
-};
+  width: '100%'
+});
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -99,10 +102,10 @@ const btnSecondary = {
   borderRadius: '8px',
   padding: '0 20px',
   cursor: 'pointer',
-  width: '100%',
-};
+  width: '100%'
+});
 
-const tabBtn = (active) => ({
+const tabBtn = (active, isAR) => ({
   height: '36px',
   borderRadius: '8px',
   padding: '0 20px',
@@ -116,6 +119,7 @@ const tabBtn = (active) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
+  gap: '8px'
 });
 
 const modeCard = (active) => ({
@@ -147,6 +151,7 @@ const DUMMY_LAYERS = ["Topographic Database", "Utility Network", "Transportation
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function DataRequestTool({ view }) {
+  const { language, t } = useLanguage();
   const [activeTab, setActiveTab] = useState('request'); // 'request' | 'history'
   const [stage, setStage] = useState(1); // 1=Area, 2=Layers, 3=Form, 4=Success
   
@@ -161,6 +166,8 @@ export default function DataRequestTool({ view }) {
 
   const layerRef = useRef(null);
   const sketchRef = useRef(null);
+
+  const isAR = language === 'ar';
 
   /* Load logs on mount */
   useEffect(() => { setLogs(readLogs()); }, []);
@@ -246,11 +253,11 @@ export default function DataRequestTool({ view }) {
 
   const validate = () => {
     const e = {};
-    if (!form.name.trim()) e.name = 'Full Name is required';
-    if (!form.email.trim()) e.email = 'Email is required';
-    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = 'Enter a valid email';
-    if (!form.organization.trim()) e.organization = 'Organization is required';
-    if (!form.details.trim()) e.details = 'Description is required';
+    if (!form.name.trim()) e.name = t.dataRequest.stages.form.errors.nameRequired;
+    if (!form.email.trim()) e.email = t.dataRequest.stages.form.errors.emailRequired;
+    else if (!/\S+@\S+\.\S+/.test(form.email)) e.email = t.dataRequest.stages.form.errors.emailInvalid;
+    if (!form.organization.trim()) e.organization = t.dataRequest.stages.form.errors.orgRequired;
+    if (!form.details.trim()) e.details = t.dataRequest.stages.form.errors.descRequired;
     
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -295,7 +302,7 @@ export default function DataRequestTool({ view }) {
     <div style={{ marginBottom: '16px' }}>
       <label style={labelStyle}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {icon} {label}
+          {icon} <span>{label}</span>
         </div>
       </label>
       {type === 'textarea' ? (
@@ -303,7 +310,7 @@ export default function DataRequestTool({ view }) {
           placeholder={placeholder}
           value={form[key]}
           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
-          style={textareaStyle(!!errors[key])}
+          style={textareaStyle(!!errors[key], isAR)}
         />
       ) : (
         <input
@@ -311,10 +318,10 @@ export default function DataRequestTool({ view }) {
           placeholder={placeholder}
           value={form[key]}
           onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
-          style={inputStyle(!!errors[key])}
+          style={inputStyle(!!errors[key], isAR)}
         />
       )}
-      {errors[key] && <div style={{ fontSize: '11px', color: DS.primary, display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12}/> {errors[key]}</div>}
+      {errors[key] && <div style={{ fontSize: '11px', color: DS.primary, display: 'flex', alignItems: 'center', gap: '4px' }}><AlertCircle size={12}/> <span>{errors[key]}</span></div>}
     </div>
   );
 
@@ -324,11 +331,11 @@ export default function DataRequestTool({ view }) {
       
       {/* TABS (Request / History) */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', paddingRight: '4px' }}>
-        <button style={tabBtn(activeTab === 'request')} onClick={() => setActiveTab('request')}>
-          Request
+        <button style={tabBtn(activeTab === 'request', isAR)} onClick={() => setActiveTab('request')}>
+          {t.dataRequest.tabs.request}
         </button>
-        <button style={tabBtn(activeTab === 'history')} onClick={() => setActiveTab('history')}>
-          History
+        <button style={tabBtn(activeTab === 'history', isAR)} onClick={() => setActiveTab('history')}>
+          {t.dataRequest.tabs.history}
         </button>
       </div>
 
@@ -341,7 +348,7 @@ export default function DataRequestTool({ view }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {logs.length === 0 ? (
                <div style={{ padding: '30px 20px', textAlign: 'center', border: `1px dashed ${DS.border}`, borderRadius: '12px', background: 'rgba(255,255,255,0.5)', color: DS.textSecondary, fontSize: '14px' }}>
-                 No previous requests found.
+                 {t.dataRequest.history.noRequests}
                </div>
             ) : (
               logs.map((log) => (
@@ -350,13 +357,14 @@ export default function DataRequestTool({ view }) {
                   border: `1px solid ${DS.borderLight}`, 
                   borderRadius: DS.radiusCard, 
                   padding: '12px', 
-                  display: 'flex', flexDirection: 'column' 
+                  display: 'flex', flexDirection: 'column',
+                  textAlign: 'inherit'
                 }}>
                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                      <span style={{ fontSize: '13px', fontWeight: 600, color: DS.primary }}>{log.id}</span>
                      <span style={{ fontSize: '11px', color: DS.textSecondary }}>{log.date}</span>
                    </div>
-                   <span style={{ fontSize: '14px', color: DS.textPrimary, fontWeight: 500 }}>{log.layers} Layers Requested</span>
+                   <span style={{ fontSize: '14px', color: DS.textPrimary, fontWeight: 500 }}>{log.layers} {t.dataRequest.history.layersRequested}</span>
                    <span style={{ fontSize: '12px', color: DS.textSecondary }}>{log.organization}</span>
                 </div>
               ))
@@ -373,13 +381,13 @@ export default function DataRequestTool({ view }) {
             {stage === 1 && (
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '12px' }}>
                 <p style={{ fontSize: '13px', color: DS.textSecondary, margin: '0 0 4px 0', lineHeight: '1.5' }}>
-                  Select a shape tool and draw on the map to define your area of interest.
+                  {t.dataRequest.stages.area.instruction}
                 </p>
                 <div style={{ display: 'flex', gap: '12px', marginBottom: '4px' }}>
                   {[
-                    { id: 'circle', icon: <Circle size={24} />, label: 'Circle' },
-                    { id: 'rectangle', icon: <Square size={24} />, label: 'Rectangle' },
-                    { id: 'polygon', icon: <Hexagon size={24} />, label: 'Polygon' },
+                    { id: 'circle', icon: <Circle size={24} />, label: t.dataRequest.stages.area.circle },
+                    { id: 'rectangle', icon: <Square size={24} />, label: t.dataRequest.stages.area.rectangle },
+                    { id: 'polygon', icon: <Hexagon size={24} />, label: t.dataRequest.stages.area.polygon },
                   ].map(m => (
                     <div
                       key={m.id}
@@ -399,11 +407,11 @@ export default function DataRequestTool({ view }) {
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', gap: '12px' }}>
                   <span style={{ fontSize: '13px', color: DS.textSecondary, flex: 1, lineHeight: '1.4' }}>
-                    Intersecting datasets found. Select the layers you need:
+                    {t.dataRequest.stages.layers.instruction}
                   </span>
                   <div style={{ fontSize: '12px', background: DS.bgSecondary, padding: '6px 12px', borderRadius: '12px', color: DS.textSecondary, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
                     <span>{selectedLayers.length}/{availableLayers.length}</span>
-                    <span>Selected</span>
+                    <span>{t.dataRequest.stages.layers.selectedLabel}</span>
                   </div>
                 </div>
                 
@@ -422,7 +430,7 @@ export default function DataRequestTool({ view }) {
                         }}
                       >
                         {isSelected ? <CheckSquare size={18} color={DS.primary} /> : <Square size={18} color={DS.textSecondary} />}
-                        <span style={{ fontSize: '13px', fontWeight: 500, color: isSelected ? DS.primary : DS.textPrimary }}>
+                        <span style={{ fontSize: '13px', fontWeight: 500, color: isSelected ? DS.primary : DS.textPrimary, flex: 1 }}>
                           {layer}
                         </span>
                       </div>
@@ -432,11 +440,11 @@ export default function DataRequestTool({ view }) {
 
                 {/* Navigation Buttons for Stage 2 */}
                 <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', justifyContent: 'flex-end' }}>
-                   <button style={{ ...btnSecondary, width: 'auto' }} onClick={() => { setGeometry(null); setStage(1); }}>
-                      Redraw Area
+                   <button style={{ ...btnSecondary(isAR), width: 'auto' }} onClick={() => { setGeometry(null); setStage(1); }}>
+                      {t.dataRequest.stages.layers.redrawBtn}
                    </button>
-                   <button style={{ ...btnPrimary, width: '100px', opacity: selectedLayers.length > 0 ? 1 : 0.5, pointerEvents: selectedLayers.length > 0 ? 'auto' : 'none' }} onClick={() => setStage(3)}>
-                     Next
+                   <button style={{ ...btnPrimary(isAR), width: '100px', opacity: selectedLayers.length > 0 ? 1 : 0.5, pointerEvents: selectedLayers.length > 0 ? 'auto' : 'none' }} onClick={() => setStage(3)}>
+                     {t.dataRequest.stages.layers.nextBtn}
                    </button>
                 </div>
               </div>
@@ -446,18 +454,18 @@ export default function DataRequestTool({ view }) {
             {stage === 3 && (
               <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
                 
-                {renderField('name', 'Full Name', <User size={14} />, 'e.g. John Doe')}
-                {renderField('email', 'Email Address', <Mail size={14} />, 'john@example.com', 'email')}
-                {renderField('organization', 'Organization', <Building2 size={14} />, 'Your Department or Company')}
-                {renderField('details', 'Description', <AlignLeft size={14} />, 'Describe the intended use for this data...', 'textarea')}
+                {renderField('name', t.dataRequest.stages.form.fullName, <User size={14} />, t.dataRequest.stages.form.fullNamePlaceholder)}
+                {renderField('email', t.dataRequest.stages.form.email, <Mail size={14} />, t.dataRequest.stages.form.emailPlaceholder, 'email')}
+                {renderField('organization', t.dataRequest.stages.form.organization, <Building2 size={14} />, t.dataRequest.stages.form.orgPlaceholder)}
+                {renderField('details', t.dataRequest.stages.form.description, <AlignLeft size={14} />, t.dataRequest.stages.form.descPlaceholder, 'textarea')}
 
                 {/* Standalone submit buttons OUTSIDE the box */}
                 <div style={{ display: 'flex', gap: '12px', marginTop: 'auto', paddingTop: '16px', justifyContent: 'flex-end' }}>
-                   <button style={{ ...btnSecondary, width: 'auto' }} onClick={() => setStage(2)}>
-                      Back
+                   <button style={{ ...btnSecondary(isAR), width: 'auto' }} onClick={() => setStage(2)}>
+                      {t.dataRequest.stages.form.backBtn}
                    </button>
-                   <button style={{ ...btnPrimary, width: 'auto' }} onClick={handleSubmit}>
-                     Submit Request
+                   <button style={{ ...btnPrimary(isAR), width: 'auto' }} onClick={handleSubmit}>
+                     {t.dataRequest.stages.form.submitBtn}
                    </button>
                 </div>
                 
@@ -488,12 +496,12 @@ export default function DataRequestTool({ view }) {
 
                   {/* Title */}
                   <div style={{ fontSize: '16px', fontWeight: 500, color: '#111827', marginBottom: '8px' }}>
-                    Request submitted for approval
+                    {t.dataRequest.stages.success.title}
                   </div>
                   
                   {/* Description */}
                   <p style={{ fontSize: '13px', color: '#6B7280', lineHeight: 1.5, margin: '0 0 16px 0', padding: '0 8px' }}>
-                    Your spatial data request for {selectedLayers.length} layers has been logged. You will receive an email shortly with tracking details.
+                    {t.dataRequest.stages.success.description.replace('{count}', selectedLayers.length)}
                   </p>
 
                   <div style={{ width: '100%', height: '1px', background: DS.borderLight, marginBottom: '20px' }} />
@@ -507,7 +515,7 @@ export default function DataRequestTool({ view }) {
                     borderRadius: '12px',
                     marginBottom: '32px' 
                   }}>
-                    <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '4px', textTransform: 'uppercase' }}>REFERENCE NUMBER</div>
+                    <div style={{ fontSize: '12px', color: '#6B7280', marginBottom: '4px', textTransform: 'uppercase' }}>{t.dataRequest.stages.success.referenceLabel}</div>
                     <div style={{ fontSize: '20px', fontWeight: 700, color: '#EF4444', letterSpacing: '1px' }}>
                       {logs[0]?.id || 'REQ-000000'}
                     </div>
@@ -515,8 +523,8 @@ export default function DataRequestTool({ view }) {
 
                   {/* Button */}
                   <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-                    <button style={{ ...btnPrimary, width: 'auto', borderRadius: '10px' }} onClick={resetTool}>
-                      Start New Request
+                    <button style={{ ...btnPrimary(isAR), width: 'auto', borderRadius: '10px' }} onClick={resetTool}>
+                      {t.dataRequest.stages.success.newRequestBtn}
                     </button>
                   </div>
                 </div>

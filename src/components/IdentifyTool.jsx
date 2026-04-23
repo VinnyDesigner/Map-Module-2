@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MousePointerClick, Square, Hexagon, Download, Trash2, ChevronDown, ChevronRight, Loader2, X } from 'lucide-react';
+import { MousePointerClick, Square, Hexagon, Download, Trash2, ChevronDown, ChevronRight, ChevronLeft, Loader2, X } from 'lucide-react';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -17,7 +18,7 @@ const DS = {
 };
 
 /* ── Style helpers ───────────────────────────────────────────── */
-const select = {
+const select = (isAR) => ({
   height: '36px',
   borderRadius: '12px',
   border: `1px solid ${DS.border}`,
@@ -30,7 +31,8 @@ const select = {
   cursor: 'pointer',
   appearance: 'auto',
   boxSizing: 'border-box',
-};
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
 const modeBtn = (active) => ({
   flex: 1,
@@ -51,7 +53,7 @@ const modeBtn = (active) => ({
   boxSizing: 'border-box',
 });
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -65,10 +67,10 @@ const btnPrimary = (disabled) => ({
   borderRadius: '8px',
   padding: '0 20px',
   cursor: disabled ? 'not-allowed' : 'pointer',
-  transition: 'background 0.2s',
+  transition: 'background 0.2s'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -82,43 +84,24 @@ const btnSecondary = {
   borderRadius: '12px',
   padding: '0 20px',
   cursor: 'pointer',
-  transition: 'background 0.2s',
-};
+  transition: 'background 0.2s'
+});
 
-const label = {
+const label = (isAR) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
   fontSize: '14px',
   fontWeight: 500,
   color: DS.textLabel,
-  marginBottom: '8px',
-};
-
-const sectionGap = { marginBottom: '20px' };
-const elemGap    = { marginBottom: '12px' };
-
-const exportBtn = (active) => ({
-  flex: 1,
-  height: '32px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '6px',
-  fontSize: '11px',
-  fontWeight: 600,
-  background: active ? DS.white : 'transparent',
-  color: active ? DS.primary : DS.textSecondary,
-  border: `1px solid ${active ? DS.primary : 'transparent'}`,
-  borderRadius: '8px',
-  cursor: active ? 'pointer' : 'default',
-  transition: 'all 0.15s ease',
+  marginBottom: '8px'
 });
 
 /**
  * IdentifyTool — Full GIS Identify functionality with BSDI Design System UI
  */
 const IdentifyTool = ({ view, layers }) => {
+  const { language, t } = useLanguage();
   const [selectedLayer, setSelectedLayer] = useState('all');
   const [activeMode, setActiveMode] = useState(null);
   const [results, setResults] = useState([]);
@@ -126,13 +109,13 @@ const IdentifyTool = ({ view, layers }) => {
   const [activeFeatureIndex, setActiveFeatureIndex] = useState(0); 
   const [showExportModal, setShowExportModal] = useState(false);
   const [exportType, setExportType] = useState('csv'); 
-  const [expandedResults, setExpandedResults] = useState({});
   const [step, setStep] = useState(1); // 1: Setup, 2: Results
 
   const clickHandlerRef = useRef(null);
   const sketchRef = useRef(null);
   const graphicsLayerRef = useRef(null);
 
+  const isAR = language === 'ar';
   const visibleLayers = layers.filter(l => l.visible !== false);
 
   // ─── Setup ArcGIS graphics layer ─────────────────────────────
@@ -241,8 +224,6 @@ const IdentifyTool = ({ view, layers }) => {
     return geometry.type === 'point' ? [features[0]] : features;
   };
 
-  const toggleResult = (id) => setExpandedResults(prev => ({ ...prev, [id]: !prev[id] }));
-
   const handleExport = () => {
     if (!results.length) return;
     
@@ -290,14 +271,14 @@ const IdentifyTool = ({ view, layers }) => {
         boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <span style={{ fontSize: '18px', fontWeight: 600, color: DS.textPrimary }}>Export Data</span>
+          <span style={{ fontSize: '18px', fontWeight: 600, color: DS.textPrimary }}>{t.identify.export.title}</span>
           <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: DS.textSecondary }} onClick={() => setShowExportModal(false)}>
             <X size={20} />
           </button>
         </div>
 
         <div style={{ marginBottom: '24px' }}>
-          <div style={{ fontSize: '14px', color: DS.textLabel, marginBottom: '12px', fontWeight: 500 }}>Select Format</div>
+          <div style={{ fontSize: '14px', color: DS.textLabel, marginBottom: '12px', fontWeight: 500 }}>{t.identify.export.selectFormat}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {['csv', 'json'].map(type => (
               <label key={type} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px 12px', borderRadius: '8px', background: exportType === type ? DS.primaryLight : DS.bgSecondary, border: `1px solid ${exportType === type ? DS.primary : 'transparent'}`, transition: 'all 0.2s' }}>
@@ -315,9 +296,9 @@ const IdentifyTool = ({ view, layers }) => {
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button style={{ ...btnSecondary, flex: 1 }} onClick={() => setShowExportModal(false)}>Cancel</button>
-          <button style={{ ...btnPrimary(false), flex: 1 }} onClick={() => { handleExport(); setShowExportModal(false); }}>
-            Export
+          <button style={{ ...btnSecondary(isAR), flex: 1 }} onClick={() => setShowExportModal(false)}>{t.identify.export.cancel}</button>
+          <button style={{ ...btnPrimary(false, isAR), flex: 1 }} onClick={() => { handleExport(); setShowExportModal(false); }}>
+            {t.identify.export.exportBtn}
           </button>
         </div>
       </div>
@@ -331,9 +312,9 @@ const IdentifyTool = ({ view, layers }) => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {/* Layer Selection */}
             <div>
-              <div style={label}>Select Layer</div>
-              <select style={select} value={selectedLayer} onChange={e => setSelectedLayer(e.target.value)}>
-                <option value="all">All Visible Layers</option>
+              <div style={label(isAR)}>{t.identify.setup.selectLayer}</div>
+              <select style={select(isAR)} value={selectedLayer} onChange={e => setSelectedLayer(e.target.value)}>
+                <option value="all">{t.identify.setup.allVisible}</option>
                 {visibleLayers.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </div>
@@ -342,12 +323,12 @@ const IdentifyTool = ({ view, layers }) => {
 
             {/* Mode Selection */}
             <div>
-              <div style={label}>Identify Mode</div>
+              <div style={label(isAR)}>{t.identify.setup.identifyMode}</div>
               <div style={{ display: 'flex', gap: '12px', marginBottom: '12px' }}>
                 {[
-                  { id: 'point', icon: <MousePointerClick size={24} />, label: 'Point' },
-                  { id: 'rectangle', icon: <Square size={24} />, label: 'Rect' },
-                  { id: 'polygon', icon: <Hexagon size={24} />, label: 'Polygon' },
+                  { id: 'point', icon: <MousePointerClick size={24} />, label: t.identify.setup.point },
+                  { id: 'rectangle', icon: <Square size={24} />, label: t.identify.setup.rect },
+                  { id: 'polygon', icon: <Hexagon size={24} />, label: t.identify.setup.poly },
                 ].map(m => (
                   <button
                     key={m.id}
@@ -364,9 +345,9 @@ const IdentifyTool = ({ view, layers }) => {
             {/* Instructions */}
             {activeMode && (
               <div style={{ padding: '12px', background: DS.primaryLight, border: `1px solid ${DS.border}`, borderRadius: '8px', fontSize: '13px', color: DS.primary }}>
-                {activeMode === 'point' && '🖱 Click on the map to identify features'}
-                {activeMode === 'rectangle' && '⬜ Drag a rectangle on the map'}
-                {activeMode === 'polygon' && '⬡ Draw a polygon — double-click to finish'}
+                {activeMode === 'point' && t.identify.setup.instructions.point}
+                {activeMode === 'rectangle' && t.identify.setup.instructions.rect}
+                {activeMode === 'polygon' && t.identify.setup.instructions.poly}
               </div>
             )}
           </div>
@@ -375,7 +356,7 @@ const IdentifyTool = ({ view, layers }) => {
           {loading && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '24px 0', color: DS.textPrimary, fontSize: '14px' }}>
               <Loader2 size={20} style={{ animation: 'spin 1s linear infinite', color: DS.primary }} />
-              Analyzing location...
+              {t.identify.setup.analyzing}
             </div>
           )}
         </div>
@@ -383,8 +364,8 @@ const IdentifyTool = ({ view, layers }) => {
 
       {/* Fixed Footer */}
       <div style={{ paddingTop: '16px', borderTop: `1px solid ${DS.borderLight}`, display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
-        <button style={btnPrimary(false)} onClick={handleClear}>
-          Clear Results
+        <button style={btnPrimary(false, isAR)} onClick={handleClear}>
+          {t.identify.setup.clearResults}
         </button>
       </div>
     </div>
@@ -392,7 +373,7 @@ const IdentifyTool = ({ view, layers }) => {
 
   // ─── Helpers for identify results ───────────────────────────
   const getSelectedLayerName = () => {
-    if (selectedLayer === 'all') return 'All Visible Layers';
+    if (selectedLayer === 'all') return t.identify.setup.allVisible;
     return layers.find(l => l.id === selectedLayer)?.name || 'Unknown Layer';
   };
 
@@ -417,6 +398,7 @@ const IdentifyTool = ({ view, layers }) => {
         fontSize: '12px',
         fontWeight: 500,
         transition: 'all 0.2s',
+        flexDirection: 'row'
       }}>
         {/* Colored dot */}
         <span style={{
@@ -440,18 +422,18 @@ const IdentifyTool = ({ view, layers }) => {
           onClick={() => setStep(1)} 
           style={{ background: DS.bgSecondary, border: `1px solid ${DS.border}`, borderRadius: '8px', padding: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
         >
-          <ChevronRight size={18} style={{ transform: 'rotate(180deg)', color: DS.textPrimary }} />
+          {isAR ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '16px', fontWeight: 500, color: DS.textPrimary }}>Identify Results</div>
+          <div style={{ fontSize: '16px', fontWeight: 500, color: DS.textPrimary }}>{t.identify.results.title}</div>
           {/* ── Selected Layer Indicator ── */}
           <div style={{ fontSize: '12px', color: DS.textSecondary, marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            Selected Layer:
+            <span>{t.identify.results.selectedLayer}:</span>
             <span style={{ color: '#111827', fontWeight: 500 }}>{getSelectedLayerName()}</span>
           </div>
         </div>
-        <span style={{ fontSize: '12px', fontWeight: 500, color: DS.primary, background: DS.primaryLight, padding: '2px 10px', borderRadius: '4px' }}>
-          {results.length} Found
+        <span style={{ fontSize: '12px', fontWeight: 500, color: DS.primary, background: DS.primaryLight, padding: '2px 10px', borderRadius: '4px', direction: isAR ? 'rtl' : 'ltr' }}>
+          {results.length} {t.identify.results.found}
         </span>
       </div>
 
@@ -464,8 +446,8 @@ const IdentifyTool = ({ view, layers }) => {
               {/* Card header: badge + OBJECTID on same row */}
               <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${DS.borderLight}` }}>
                 <LayerBadge result={result} />
-                <span style={{ fontSize: '11px', color: DS.textSecondary, fontWeight: 500, whiteSpace: 'nowrap', marginLeft: '8px' }}>
-                  OBJECTID: {result.id}
+                <span style={{ fontSize: '11px', color: DS.textSecondary, fontWeight: 500, whiteSpace: 'nowrap' }}>
+                  {t.identify.results.objectId}: {result.id}
                 </span>
               </div>
 
@@ -474,7 +456,7 @@ const IdentifyTool = ({ view, layers }) => {
                 {Object.entries(result.attributes).map(([key, value], j, arr) => (
                   <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '11px 16px', borderBottom: j < arr.length - 1 ? `1px solid ${DS.borderLight}` : 'none' }}>
                     <span style={{ fontSize: '13px', color: DS.textSecondary, fontWeight: 500 }}>{key}</span>
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: DS.textPrimary, flex: 1, textAlign: 'right', paddingLeft: '20px' }}>{value}</span>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: DS.textPrimary, flex: 1, textAlign: 'inherit', paddingInlineStart: '20px' }}>{value}</span>
                   </div>
                 ))}
               </div>
@@ -484,7 +466,7 @@ const IdentifyTool = ({ view, layers }) => {
             {isLayerMismatch(result) && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: '#FFF7F7', border: '1px solid #FECACA', borderRadius: '8px', fontSize: '12px', color: '#B91C1C', marginTop: '6px' }}>
                 <span style={{ fontSize: '14px' }}>⚠️</span>
-                This result is from a different layer than your selection.
+                {t.identify.results.mismatchWarning}
               </div>
             )}
           </div>
@@ -494,10 +476,10 @@ const IdentifyTool = ({ view, layers }) => {
       {/* Fixed Footer with Export */}
       <div style={{ paddingTop: '16px', borderTop: `1px solid ${DS.borderLight}`, display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
         <button 
-          style={btnPrimary(false)} 
+          style={btnPrimary(false, isAR)} 
           onClick={() => setShowExportModal(true)}
         >
-          <Download size={16} /> Export Results
+          <Download size={16} /> {t.identify.results.exportResults}
         </button>
       </div>
     </div>

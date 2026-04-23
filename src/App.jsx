@@ -1,23 +1,30 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, createContext, useContext } from 'react';
 import Header from './components/Header';
 import Toolbar from './components/Toolbar';
 import RightPanel from './components/RightPanel';
 import MapComponent from './components/MapComponent';
 import SearchViewModel from '@arcgis/core/widgets/Search/SearchViewModel';
+import { translations } from './translations';
+
+// Create Language Context
+const LanguageContext = createContext();
+
+export const useLanguage = () => useContext(LanguageContext);
 
 /**
  * App Component - Professional GIS Layout with Top Header, Left Toolbar and Right Glass Panel
  */
 function App() {
-  console.log("App component rendering...");
+  const [language, setLanguage] = useState('en');
+  const t = translations[language];
+
   const [activePanel, setActivePanel] = useState('layers');
-  console.log("Header component rendering...");
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const initialLayersRef = useRef(null);
   const [mapView, setMapView] = useState(null);
   const searchVMRef = useRef(null);
 
-  const [layers, setLayers] = useState([
+  const layersList = [
     { id: 'healthservices', name: 'Healthservices', visible: true },
     { id: 'pois', name: 'Pois', visible: true },
     { id: 'mips_exact', name: 'Mips_exact', visible: true },
@@ -171,17 +178,19 @@ function App() {
     { id: 'botanical_atlas', name: 'Botanical_atlas', visible: true },
     { id: 'gated_community', name: 'Gated_community', visible: true },
     { id: 'sce', name: 'Sce', visible: true }
-  ]);
+  ];
+
+  const [layersData, setLayersData] = useState(layersList);
 
   React.useEffect(() => {
     if (!initialLayersRef.current) {
-      initialLayersRef.current = JSON.parse(JSON.stringify(layers));
+      initialLayersRef.current = JSON.parse(JSON.stringify(layersData));
     }
-  }, []); // Capture layer defaults on mount rigidly
+  }, []);
 
   const handleResetLayers = () => {
     if (initialLayersRef.current) {
-      setLayers(JSON.parse(JSON.stringify(initialLayersRef.current)));
+      setLayersData(JSON.parse(JSON.stringify(initialLayersRef.current)));
     }
   };
 
@@ -230,108 +239,112 @@ function App() {
         return node;
       });
     };
-    setLayers(prev => toggleInTree(prev));
+    setLayersData(prev => toggleInTree(prev));
   };
 
   const handleTogglePanel = (panelId) => {
     if (panelId === 'download') {
       setShowDownloadModal(true);
-      setActivePanel('download'); // Activate tool icon
+      setActivePanel('download');
       return;
     }
     setActivePanel(prev => prev === panelId ? null : panelId);
   };
 
+  const isRTL = language === 'ar';
+
   return (
-    <div className="app-container">
-      <div className="layout-container">
-        <Header onSearch={handleGlobalSearch} />
-        
-        <div className="inner-layout">
-          {/* Sidebar Area */}
-          <aside className="sidebar">
-            <Toolbar 
-              activePanel={activePanel} 
-              onTogglePanel={handleTogglePanel} 
-            />
-          </aside>
+    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+      <div className="app-container" dir={isRTL ? 'rtl' : 'ltr'} style={{ direction: isRTL ? 'rtl' : 'ltr' }}>
+        <div className="layout-container">
+          <Header onSearch={handleGlobalSearch} />
+          
+          <div className="inner-layout">
+            {/* Sidebar Area */}
+            <aside className="sidebar">
+              <Toolbar 
+                activePanel={activePanel} 
+                onTogglePanel={handleTogglePanel} 
+              />
+            </aside>
 
-          {/* Main Area (Map) */}
-          <main className="main-content">
-            <MapComponent onViewReady={(v) => setMapView(v)} />
-            
-            {/* Floating Glassmorphism Right Panel */}
-            <RightPanel 
-              activePanel={activePanel} 
-              onClose={() => setActivePanel(null)}
-              layers={layers}
-              onToggleLayer={handleToggleLayer}
-              onResetLayers={handleResetLayers}
-              isDirty={JSON.stringify(layers) !== JSON.stringify(initialLayersRef.current)}
-              mapView={mapView}
-            />
-          </main>
-        </div>
-      </div>
-
-      {/* ── DATA DOWNLOAD RESTRICTION MODAL ── */}
-      {showDownloadModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
-          background: 'rgba(0,0,0,0.4)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          backdropFilter: 'blur(4px)'
-        }}>
-          <div style={{
-            background: '#fff', padding: '24px', borderRadius: '16px', maxWidth: '360px',
-            display: 'flex', flexDirection: 'column', gap: '20px',
-            boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)'
-          }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'center' }}>
-              <div style={{ 
-                margin: '0 auto 8px auto', width: '48px', height: '48px', 
-                background: '#FEF2F2', borderRadius: '50%', 
-                display: 'flex', alignItems: 'center', justifyContent: 'center' 
-              }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                  <line x1="12" y1="9" x2="12" y2="13"></line>
-                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                </svg>
-              </div>
-              <span style={{ fontSize: '18px', fontWeight: 600, color: '#111827' }}>Download Restricted</span>
-              <p style={{ fontSize: '14px', color: '#6B7280', margin: 0, lineHeight: '1.5' }}>
-                Direct download is not permitted. <br/>
-                Please submit a data request for approval.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button 
-                onClick={() => { setShowDownloadModal(false); setActivePanel(null); }}
-                style={{
-                  flex: 1, height: '36px', borderRadius: '8px', border: '1px solid #E5E7EB',
-                  background: '#fff', color: '#374151', fontSize: '14px', fontWeight: 500, cursor: 'pointer'
-                }}
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={() => { 
-                  setShowDownloadModal(false); 
-                  setActivePanel('data-request'); 
-                }}
-                style={{
-                  flex: 1, height: '36px', borderRadius: '8px', border: 'none',
-                  background: '#EF4444', color: '#fff', fontSize: '14px', fontWeight: 500, cursor: 'pointer'
-                }}
-              >
-                Request Data
-              </button>
-            </div>
+            {/* Main Area (Map) */}
+            <main className="main-content">
+              <MapComponent onViewReady={(v) => setMapView(v)} />
+              
+              {/* Floating Glassmorphism Right Panel */}
+              <RightPanel 
+                activePanel={activePanel} 
+                onClose={() => setActivePanel(null)}
+                layers={layersData}
+                onToggleLayer={handleToggleLayer}
+                onResetLayers={handleResetLayers}
+                isDirty={JSON.stringify(layersData) !== JSON.stringify(initialLayersRef.current)}
+                mapView={mapView}
+              />
+            </main>
           </div>
         </div>
-      )}
-    </div>
+
+        {/* ── DATA DOWNLOAD RESTRICTION MODAL ── */}
+        {showDownloadModal && (
+          <div style={{
+            position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
+            background: 'rgba(0,0,0,0.4)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            backdropFilter: 'blur(4px)'
+          }}>
+            <div style={{
+              background: '#fff', padding: '24px', borderRadius: '16px', maxWidth: '360px',
+              display: 'flex', flexDirection: 'column', gap: '20px',
+              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)',
+              direction: isRTL ? 'rtl' : 'ltr'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'center' }}>
+                <div style={{ 
+                  margin: '0 auto 8px auto', width: '48px', height: '48px', 
+                  background: '#FEF2F2', borderRadius: '50%', 
+                  display: 'flex', alignItems: 'center', justifyContent: 'center' 
+                }}>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                  </svg>
+                </div>
+                <span style={{ fontSize: '18px', fontWeight: 600, color: '#111827' }}>{t.modals.downloadRestricted}</span>
+                <p style={{ fontSize: '14px', color: '#6B7280', margin: 0, lineHeight: '1.5' }}>
+                  {t.modals.downloadRestrictedDesc}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button 
+                  onClick={() => { setShowDownloadModal(false); setActivePanel(null); }}
+                  style={{
+                    flex: 1, height: '36px', borderRadius: '8px', border: '1px solid #E5E7EB',
+                    background: '#fff', color: '#374151', fontSize: '14px', fontWeight: 500, cursor: 'pointer'
+                  }}
+                >
+                  {t.modals.cancel}
+                </button>
+                <button 
+                  onClick={() => { 
+                    setShowDownloadModal(false); 
+                    setActivePanel('data-request'); 
+                  }}
+                  style={{
+                    flex: 1, height: '36px', borderRadius: '8px', border: 'none',
+                    background: '#EF4444', color: '#fff', fontSize: '14px', fontWeight: 500, cursor: 'pointer'
+                  }}
+                >
+                  {t.modals.requestData}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </LanguageContext.Provider>
   );
 }
 

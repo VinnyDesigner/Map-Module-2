@@ -5,6 +5,7 @@ import {
   Loader2, Globe, MapPin, ZoomIn, FileSearch, Filter,
   Plus, X, ArrowLeft, Terminal, Layout
 } from 'lucide-react';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -21,7 +22,7 @@ const DS = {
   radiusCard:  '12px',
 };
 
-const btnPrimary = {
+const btnPrimary = (isAR) => ({
   height: '36px',
   padding: '0 16px',
   display: 'flex',
@@ -35,10 +36,10 @@ const btnPrimary = {
   border: 'none',
   borderRadius: '8px',
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
-};
+  transition: 'all 0.2s ease'
+});
 
-const btnSecondary = (active) => ({
+const btnSecondary = (active, isAR) => ({
   height: '36px',
   padding: '0 16px',
   display: 'flex',
@@ -52,10 +53,10 @@ const btnSecondary = (active) => ({
   border: `1px solid ${active ? DS.primary : DS.border}`,
   borderRadius: '8px',
   cursor: 'pointer',
-  transition: 'all 0.2s ease',
+  transition: 'all 0.2s ease'
 });
 
-const tabBtn = (active) => ({
+const tabBtn = (active, isAR) => ({
   height: '36px',
   borderRadius: '8px',
   padding: '0 20px',
@@ -72,7 +73,7 @@ const tabBtn = (active) => ({
   gap: '8px'
 });
 
-const inputStyle = {
+const inputStyle = (isAR) => ({
   width: '100%',
   height: '36px',
   borderRadius: '8px',
@@ -82,12 +83,14 @@ const inputStyle = {
   fontSize: '14px',
   color: DS.textPrimary,
   outline: 'none',
-  boxSizing: 'border-box'
-};
+  boxSizing: 'border-box',
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
 const operators = ['=', '<>', '>', '<', '>=', '<=', 'LIKE', 'IN'];
 
 export default function SearchTool({ view, layers }) {
+  const { language, t } = useLanguage();
   const [activeTab, setActiveTab] = useState('quick'); // 'graphic', 'quick', 'advanced'
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState([]);
@@ -112,6 +115,8 @@ export default function SearchTool({ view, layers }) {
   const sketchRef = useRef(null);
   const graphicsLayerRef = useRef(null);
   const resultsHighlightLayerRef = useRef(null);
+
+  const isAR = language === 'ar';
 
   // ─── INITIALIZATION ──────────────────────────────────────────
   useEffect(() => {
@@ -257,9 +262,9 @@ export default function SearchTool({ view, layers }) {
   const Step1 = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
-        <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>Input Layer</label>
-        <select style={inputStyle} value={advLayerId} onChange={e => setAdvLayerId(e.target.value)}>
-          <option value="">Select a layer...</option>
+        <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>{t.search.inputLayer}</label>
+        <select style={inputStyle(isAR)} value={advLayerId} onChange={e => setAdvLayerId(e.target.value)}>
+          <option value="">{t.search.step1.selectLayerDefault}</option>
           <option value="parcels">Parcels</option>
           <option value="addresses">Addresses</option>
           <option value="roads">Road Centerlines</option>
@@ -267,23 +272,23 @@ export default function SearchTool({ view, layers }) {
       </div>
 
       <div>
-        <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>Selection Type</label>
-        <select style={inputStyle} value={selectionType} onChange={e => setSelectionType(e.target.value)}>
-          <option value="new">Create New Selection</option>
-          <option value="add">Add to Current Selection</option>
-          <option value="remove">Remove from Current Selection</option>
-          <option value="subset">Select from Current Selection</option>
+        <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>{t.search.selectionType}</label>
+        <select style={inputStyle(isAR)} value={selectionType} onChange={e => setSelectionType(e.target.value)}>
+          <option value="new">{t.search.step1.selectionType.new}</option>
+          <option value="add">{t.search.step1.selectionType.add}</option>
+          <option value="remove">{t.search.step1.selectionType.remove}</option>
+          <option value="subset">{t.search.step1.selectionType.subset}</option>
         </select>
       </div>
 
       <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-        <button style={{ ...btnSecondary(), flex: 1 }} onClick={handleClear}>Clear</button>
+        <button style={{ ...btnSecondary(false, isAR), flex: 1 }} onClick={handleClear}>{t.measure.clear}</button>
         <button 
-          style={{ ...btnPrimary, flex: 1, opacity: advLayerId ? 1 : 0.5, cursor: advLayerId ? 'pointer' : 'not-allowed' }} 
+          style={{ ...btnPrimary(isAR), flex: 1, opacity: advLayerId ? 1 : 0.5, cursor: advLayerId ? 'pointer' : 'not-allowed' }} 
           disabled={!advLayerId}
           onClick={() => setAdvStep(2)}
         >
-          Next
+          {t.search.next}
         </button>
       </div>
     </div>
@@ -294,14 +299,14 @@ export default function SearchTool({ view, layers }) {
       {/* HEADER CONTROLS (Fixed) */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button style={{ ...btnSecondary(), width: '30px', height: '30px', padding: 0 }} onClick={() => setAdvStep(1)}>
-            <ArrowLeft size={16} />
+          <button style={{ ...btnSecondary(false, isAR), width: '30px', height: '30px', padding: 0 }} onClick={() => setAdvStep(1)}>
+            <ArrowLeft size={16} style={{ transform: isAR ? 'rotate(180deg)' : 'none' }} />
           </button>
-          <span style={{ fontSize: '16px', fontWeight: 500, color: DS.textPrimary }}>Query Builder</span>
+          <span style={{ fontSize: '16px', fontWeight: 500, color: DS.textPrimary }}>{t.search.queryBuilder}</span>
         </div>
         
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '14px', color: DS.textSecondary }}>SQL Mode</span>
+          <span style={{ fontSize: '14px', color: DS.textSecondary }}>{t.search.sqlMode}</span>
           <div 
             onClick={() => setSqlModeActive(!sqlModeActive)}
             style={{ 
@@ -311,7 +316,7 @@ export default function SearchTool({ view, layers }) {
           >
             <div style={{ 
               width: '18px', height: '18px', borderRadius: '50%', background: '#fff', 
-              position: 'absolute', top: '2px', left: sqlModeActive ? '24px' : '2px',
+              position: 'absolute', top: '2px', left: isAR ? (sqlModeActive ? '2px' : '24px') : (sqlModeActive ? '24px' : '2px'),
               transition: 'all 0.3s', boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
             }} />
           </div>
@@ -334,18 +339,18 @@ export default function SearchTool({ view, layers }) {
               {/* Card Header: WHERE or JOINER */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 {idx === 0 ? (
-                  <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textSecondary }}>WHERE</span>
+                  <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textSecondary }}>{t.search.where}</span>
                 ) : (
                   <select 
                     style={{ 
-                      ...inputStyle, width: '80px', height: '30px', fontSize: '12px', fontWeight: 500,
+                      ...inputStyle(isAR), width: '80px', height: '30px', fontSize: '12px', fontWeight: 500,
                       padding: '0 8px', color: DS.textSecondary
                     }}
                     value={clause.joiner} 
                     onChange={e => updateClause(clause.id, { joiner: e.target.value })}
                   >
-                    <option value="AND">AND</option>
-                    <option value="OR">OR</option>
+                    <option value="AND">{t.search.and}</option>
+                    <option value="OR">{t.search.or}</option>
                   </select>
                 )}
                 <button 
@@ -358,17 +363,17 @@ export default function SearchTool({ view, layers }) {
 
               {/* Card Content Row */}
               <div style={{ display: 'flex', gap: '8px' }}>
-                <select style={{ ...inputStyle, flex: 3 }} value={clause.field} onChange={e => updateClause(clause.id, { field: e.target.value })}>
-                  <option value="">Select Field...</option>
+                <select style={{ ...inputStyle(isAR), flex: 3 }} value={clause.field} onChange={e => updateClause(clause.id, { field: e.target.value })}>
+                  <option value="">{t.search.step2.selectFieldDefault}</option>
                   {fields.map(f => <option key={f.name} value={f.name}>{f.alias}</option>)}
                 </select>
-                <select style={{ ...inputStyle, flex: 2 }} value={clause.operator} onChange={e => updateClause(clause.id, { operator: e.target.value })}>
+                <select style={{ ...inputStyle(isAR), flex: 2 }} value={clause.operator} onChange={e => updateClause(clause.id, { operator: e.target.value })}>
                   {operators.map(op => <option key={op} value={op}>{op}</option>)}
                 </select>
                 <input 
                   type="text" 
-                  style={{ ...inputStyle, flex: 4 }} 
-                  placeholder="Value..." 
+                  style={{ ...inputStyle(isAR), flex: 4 }} 
+                  placeholder={t.search.step2.valuePlaceholder} 
                   value={clause.value}
                   onChange={e => updateClause(clause.id, { value: e.target.value })}
                 />
@@ -385,20 +390,20 @@ export default function SearchTool({ view, layers }) {
             }} 
             onClick={handleAddClause}
           >
-            <Plus size={16} /> Add Clause
+            <Plus size={16} /> {t.search.addClause}
           </button>
         </div>
       )}
       {/* SQL EDITOR */}
       {sqlModeActive && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-          <label style={{ fontSize: '11px', fontWeight: 700, color: DS.textSecondary, textTransform: 'uppercase' }}>SQL Query</label>
+          <label style={{ fontSize: '11px', fontWeight: 700, color: DS.textSecondary, textTransform: 'uppercase' }}>{t.search.sqlQuery}</label>
           <textarea 
-            style={{ ...inputStyle, height: '120px', padding: '12px', fontFamily: 'monospace', fontSize: '12px', resize: 'none' }} 
+            style={{ ...inputStyle(isAR), height: '120px', padding: '12px', fontFamily: 'monospace', fontSize: '12px', resize: 'none', textAlign: 'left', direction: 'ltr' }} 
             value={manualSql}
             onChange={e => setManualSql(e.target.value)}
           />
-          <div style={{ fontSize: '10px', color: DS.textSecondary }}>Manual edits will lock direct sync with visual builder.</div>
+          <div style={{ fontSize: '10px', color: DS.textSecondary }}>{t.search.sqlModeWarning}</div>
         </div>
       )}
 
@@ -411,13 +416,13 @@ export default function SearchTool({ view, layers }) {
             onChange={e => setInvertSelection(e.target.checked)}
             style={{ width: '16px', height: '16px', accentColor: DS.primary }}
           />
-          Invert Selection (NOT)
+          {t.search.invertSelection}
         </label>
 
         <div style={{ display: 'flex', gap: '10px' }}>
-          <button style={{ ...btnSecondary(), flex: 1 }} onClick={handleClear}>Reset</button>
-          <button style={{ ...btnPrimary, flex: 1 }} onClick={handleExecuteSearch}>
-            Apply Query
+          <button style={{ ...btnSecondary(false, isAR), flex: 1 }} onClick={handleClear}>{t.layers.reset}</button>
+          <button style={{ ...btnPrimary(isAR), flex: 1 }} onClick={handleExecuteSearch}>
+            {t.search.applyQuery}
           </button>
         </div>
       </div>
@@ -429,14 +434,14 @@ export default function SearchTool({ view, layers }) {
       
       {/* ── TABS ── */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '24px', flexShrink: 0 }}>
-        <button style={tabBtn(activeTab === 'quick')} onClick={() => setActiveTab('quick')}>
-          Quick
+        <button style={tabBtn(activeTab === 'quick', isAR)} onClick={() => setActiveTab('quick')}>
+          {t.search.quick}
         </button>
-        <button style={tabBtn(activeTab === 'graphic')} onClick={() => setActiveTab('graphic')}>
-          Graphic
+        <button style={tabBtn(activeTab === 'graphic', isAR)} onClick={() => setActiveTab('graphic')}>
+          {t.search.graphic}
         </button>
-        <button style={tabBtn(activeTab === 'advanced')} onClick={() => setActiveTab('advanced')}>
-          Advanced
+        <button style={tabBtn(activeTab === 'advanced', isAR)} onClick={() => setActiveTab('advanced')}>
+          {t.search.advanced}
         </button>
       </div>
 
@@ -446,23 +451,23 @@ export default function SearchTool({ view, layers }) {
         {activeTab === 'quick' && (
            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                 <label style={{ fontSize: '12px', fontWeight: 600, color: DS.textSecondary, display: 'block', marginBottom: '8px' }}>Select Layer</label>
-                 <select style={inputStyle} value={quickSearch.layerId} onChange={e => setQuickSearch({...quickSearch, layerId: e.target.value})}>
-                    <option value="">Select a layer...</option>
+                 <label style={{ fontSize: '12px', fontWeight: 600, color: DS.textSecondary, display: 'block', marginBottom: '8px' }}>{t.search.selectLayer}</label>
+                 <select style={inputStyle(isAR)} value={quickSearch.layerId} onChange={e => setQuickSearch({...quickSearch, layerId: e.target.value})}>
+                    <option value="">{t.search.step1.selectLayerDefault}</option>
                     <option value="address">Addresses</option>
                     <option value="parcel">Parcels</option>
                  </select>
               </div>
                <div>
-                  <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>Search Value</label>
+                  <label style={{ fontSize: '14px', fontWeight: 500, color: DS.textLabel, display: 'block', marginBottom: '8px' }}>{t.search.searchValue}</label>
                   <div style={{ position: 'relative' }}>
-                    <input type="text" style={{ ...inputStyle, paddingRight: '40px' }} placeholder="e.g. 1024" value={quickSearch.text} onChange={e => setQuickSearch({...quickSearch, text: e.target.value})} />
-                    <Search size={16} color={DS.textSecondary} style={{ position: 'absolute', right: '12px', top: '10px' }} />
+                    <input type="text" style={{ ...inputStyle(isAR), paddingLeft: isAR ? '12px' : '40px', paddingRight: isAR ? '40px' : '12px' }} placeholder="e.g. 1024" value={quickSearch.text} onChange={e => setQuickSearch({...quickSearch, text: e.target.value})} />
+                    <Search size={16} color={DS.textSecondary} style={{ position: 'absolute', right: isAR ? '12px' : 'auto', left: isAR ? 'auto' : '12px', top: '10px' }} />
                   </div>
                </div>
               <div style={{ display: 'flex', gap: '10px' }}>
-                 <button style={{ ...btnPrimary, flex: 1 }} onClick={handleExecuteSearch}>Search</button>
-                 <button style={{ ...btnSecondary(), padding: '0 12px' }} onClick={handleClear}><Trash2 size={16} /></button>
+                 <button style={{ ...btnPrimary(isAR), flex: 1 }} onClick={handleExecuteSearch}>{t.search.searchBtn}</button>
+                 <button style={{ ...btnSecondary(false, isAR), padding: '0 12px' }} onClick={handleClear}><Trash2 size={16} /></button>
               </div>
            </div>
         )}
@@ -470,16 +475,16 @@ export default function SearchTool({ view, layers }) {
         {/* GRAPHIC SEARCH */}
         {activeTab === 'graphic' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-             <p style={{ fontSize: '14px', color: DS.textSecondary, margin: '0 0 4px 0' }}>Draw an area on the map to find features within it.</p>
+             <p style={{ fontSize: '14px', color: DS.textSecondary, margin: '0 0 4px 0' }}>{t.search.drawInstruction}</p>
              <div style={{ display: 'flex', gap: '12px' }}>
                 {[
-                  { id: 'point', icon: <MapPin size={18} />, label: 'Point' },
-                  { id: 'rectangle', icon: <Square size={18} />, label: 'Rect' },
-                  { id: 'polygon', icon: <Hexagon size={18} />, label: 'Poly' },
+                  { id: 'point', icon: <MapPin size={18} />, label: t.search.point },
+                  { id: 'rectangle', icon: <Square size={18} />, label: t.search.rect },
+                  { id: 'polygon', icon: <Hexagon size={18} />, label: t.search.poly },
                 ].map(m => (
                   <button 
                     key={m.id} 
-                    style={{ ...btnSecondary(activeGraphicMode === m.id), flex: 1, flexDirection: 'column', height: '72px', gap: '4px' }}
+                    style={{ ...btnSecondary(activeGraphicMode === m.id, isAR), flex: 1, flexDirection: 'column', height: '72px', gap: '4px' }}
                     onClick={() => setActiveGraphicMode(prev => prev === m.id ? null : m.id)}
                   >
                     {m.icon}
@@ -506,15 +511,15 @@ export default function SearchTool({ view, layers }) {
           overflow: 'hidden'
         }}>
           {/* Results Header (Sticky-like) */}
-          <div style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'space-between', 
-            marginBottom: '12px',
-            paddingBottom: '8px',
-            borderBottom: results.length > 0 ? `1px solid ${DS.borderLight}` : 'none'
-          }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textPrimary }}>Search Results</span>
+            <div style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between', 
+              marginBottom: '12px',
+              paddingBottom: '8px',
+              borderBottom: results.length > 0 ? `1px solid ${DS.borderLight}` : 'none'
+            }}>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textPrimary }}>{t.search.results}</span>
             {results.length > 0 && (
               <span style={{ 
                 fontSize: '12px', 
@@ -539,7 +544,7 @@ export default function SearchTool({ view, layers }) {
             {loading && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '32px 0', color: DS.primary, fontSize: '14px' }}>
                 <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
-                Searching features...
+                {t.search.searching}
               </div>
             )}
 
@@ -554,7 +559,7 @@ export default function SearchTool({ view, layers }) {
                 gap: '8px'
               }}>
                 <Globe size={20} style={{ opacity: 0.3 }} />
-                <span style={{ fontSize: '14px', fontWeight: 500 }}>No results to display</span>
+                <span style={{ fontSize: '14px', fontWeight: 500 }}>{t.search.noResults}</span>
               </div>
             )}
 
@@ -576,15 +581,15 @@ export default function SearchTool({ view, layers }) {
                    >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                          <span style={{ fontSize: '14px', fontWeight: 500, color: DS.textPrimary }}>{item.name}</span>
-                         <ZoomIn size={14} color={DS.textSecondary} />
+                         <ZoomIn size={14} color={DS.textSecondary} style={{ transform: isAR ? 'scaleX(-1)' : 'none' }} />
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', direction: isAR ? 'rtl' : 'ltr' }}>
                          <div>
-                            <div style={{ fontSize: '12px', color: DS.textSecondary, textTransform: 'uppercase', letterSpacing: '0.02em' }}>Block</div>
+                            <div style={{ fontSize: '12px', color: DS.textSecondary, textTransform: 'uppercase', letterSpacing: '0.02em' }}>{t.search.block}</div>
                             <div style={{ fontSize: '13px', color: DS.textPrimary }}>{item.block}</div>
                          </div>
                          <div>
-                            <div style={{ fontSize: '12px', color: DS.textSecondary, textTransform: 'uppercase', letterSpacing: '0.02em' }}>Zone</div>
+                            <div style={{ fontSize: '12px', color: DS.textSecondary, textTransform: 'uppercase', letterSpacing: '0.02em' }}>{t.search.zone}</div>
                             <div style={{ fontSize: '13px', color: DS.textPrimary }}>{item.zone}</div>
                          </div>
                       </div>

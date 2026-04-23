@@ -4,6 +4,7 @@ import {
   MapPin, Type, Edit2, ZoomIn, Copy, Trash2, 
   Download, Upload 
 } from 'lucide-react';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ─────────────────────────────────────── */
 const DS = {
@@ -21,7 +22,7 @@ const DS = {
 };
 
 /* ── Style helpers ───────────────────────────────────────────── */
-const tabBtn = (active) => ({
+const tabBtn = (active, isAR) => ({
   height: '36px',
   borderRadius: '8px',
   padding: '0 20px',
@@ -35,10 +36,10 @@ const tabBtn = (active) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: '8px'
+  gap: '8px',
 });
 
-const modeCard = (active) => ({
+const modeCard = (active, isAR) => ({
   flex: 1,
   height: '72px',
   display: 'flex',
@@ -54,19 +55,8 @@ const modeCard = (active) => ({
   borderRadius: '12px',
   cursor: 'pointer',
   transition: 'all 0.15s ease',
-  boxSizing: 'border-box',
-});
-
-const sectionStyle = {
-  background: DS.white,
-  borderRadius: DS.radiusLg,
-  padding: '16px',
-  border: `1px solid ${DS.borderLight}`,
-  backdropFilter: DS.glassBlur,
-  WebkitBackdropFilter: DS.glassBlur,
-  marginBottom: '20px',
   boxSizing: 'border-box'
-};
+});
 
 const labelStyle = {
   display: 'block',
@@ -76,7 +66,7 @@ const labelStyle = {
   marginBottom: '10px',
 };
 
-const inputStyle = {
+const inputStyle = (isAR) => ({
   width: '100%',
   height: '36px',
   borderRadius: '8px',
@@ -87,17 +77,18 @@ const inputStyle = {
   color: DS.textPrimary,
   outline: 'none',
   boxSizing: 'border-box',
-};
+  direction: isAR ? 'rtl' : 'ltr'
+});
 
-const tableHeader = {
+const tableHeader = (isAR) => ({
   fontSize: '14px',
   fontWeight: 500,
   color: DS.textSecondary,
   padding: '12px 16px',
-  textAlign: 'left',
+  textAlign: 'inherit',
   background: '#F9FAFB',
   borderBottom: `1px solid ${DS.border}`,
-};
+});
 
 const tableRow = (selected) => ({
   fontSize: '14px',
@@ -108,7 +99,7 @@ const tableRow = (selected) => ({
   transition: 'background 0.2s',
 });
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -122,10 +113,10 @@ const btnPrimary = (disabled) => ({
   borderRadius: '8px',
   padding: '0 20px',
   cursor: disabled ? 'not-allowed' : 'pointer',
-  transition: 'background 0.2s',
+  transition: 'background 0.2s'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -138,21 +129,24 @@ const btnSecondary = {
   border: `1px solid ${DS.border}`,
   borderRadius: '8px',
   padding: '0 16px',
-  cursor: 'pointer',
-};
+  cursor: 'pointer'
+});
 
-const btnDangerLine = {
-  ...btnSecondary,
+const btnDangerLine = (isAR) => ({
+  ...btnSecondary(isAR),
   color: DS.primary,
   borderColor: DS.primary,
-};
+});
 
 export default function DrawTool({ view }) {
+  const { language, t } = useLanguage();
   const [activeTab, setActiveTab] = useState('draw'); // 'draw' | 'styles' (table layer)
   const [activeMode, setActiveMode] = useState(null); 
   const [drawings, setDrawings] = useState([]);
   const [selectedDrawings, setSelectedDrawings] = useState({}); // For list checkboxes
   const [hideAll, setHideAll] = useState(false);
+
+  const isAR = language === 'ar';
 
   // Style State
   const [styleForm, setStyleForm] = useState({
@@ -367,26 +361,17 @@ export default function DrawTool({ view }) {
   };
 
   const exportGeoJSON = () => { alert("Exporting selected geometry as GeoJSON."); };
-  const getGeometryIcon = (type) => {
-    switch(type) {
-      case 'point': return <MapPin size={14} color={DS.textSecondary} />;
-      case 'polyline': return <Minus size={14} color={DS.textSecondary} />;
-      case 'polygon': return <Hexagon size={14} color={DS.textSecondary} />;
-      case 'circle': return <Circle size={14} color={DS.textSecondary} />;
-      case 'text': return <Type size={14} color={DS.textSecondary} />;
-      default: return <Square size={14} color={DS.textSecondary} />;
-    }
-  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', paddingTop: '20px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', paddingTop: '20px', direction: isAR ? 'rtl' : 'ltr' }}>
       
       {/* ── TABS ── */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
-          <button style={tabBtn(activeTab === 'draw')} onClick={() => setActiveTab('draw')}>Draw</button>
-          <button style={tabBtn(activeTab === 'styles')} onClick={() => setActiveTab('styles')}>Styles</button>
+          <button style={tabBtn(activeTab === 'draw', isAR)} onClick={() => setActiveTab('draw')}>{t.draw.tabs.draw}</button>
+          <button style={tabBtn(activeTab === 'styles', isAR)} onClick={() => setActiveTab('styles')}>{t.draw.tabs.styles}</button>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: DS.textLabel, cursor: 'pointer' }}>
           <input 
             type="checkbox" 
@@ -394,8 +379,9 @@ export default function DrawTool({ view }) {
             onChange={e => setHideAll(e.target.checked)} 
             style={{ accentColor: DS.primary, cursor: 'pointer' }}
           />
-          Hide
+          {t.draw.hide}
         </label>
+        </div>
       </div>
 
       <div className="panel-content-scrollable" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '0 8px 16px 0px' }}>
@@ -406,14 +392,14 @@ export default function DrawTool({ view }) {
             {!activeMode && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '20px' }}>
                 {[
-                  { id: 'point', icon: <MapPin size={22} />, label: 'Point' },
-                  { id: 'polyline', icon: <Minus size={22} />, label: 'Polyline' },
-                  { id: 'polygon', icon: <Hexagon size={22} />, label: 'Polygon' },
-                  { id: 'circle', icon: <Circle size={22} />, label: 'Circle' },
-                  { id: 'rectangle', icon: <Square size={22} />, label: 'Rectangle' },
-                  { id: 'text', icon: <Type size={22} />, label: 'Text' },
+                  { id: 'point', icon: <MapPin size={22} />, label: t.draw.modes.point },
+                  { id: 'polyline', icon: <Minus size={22} />, label: t.draw.modes.polyline },
+                  { id: 'polygon', icon: <Hexagon size={22} />, label: t.draw.modes.polygon },
+                  { id: 'circle', icon: <Circle size={22} />, label: t.draw.modes.circle },
+                  { id: 'rectangle', icon: <Square size={22} />, label: t.draw.modes.rectangle },
+                  { id: 'text', icon: <Type size={22} />, label: t.draw.modes.text },
                 ].map(m => (
-                  <div key={m.id} style={modeCard(activeMode === m.id)} onClick={() => setActiveMode(prev => prev === m.id ? null : m.id)}>
+                  <div key={m.id} style={modeCard(activeMode === m.id, isAR)} onClick={() => setActiveMode(prev => prev === m.id ? null : m.id)}>
                     {m.icon}
                     <span>{m.label}</span>
                   </div>
@@ -427,15 +413,15 @@ export default function DrawTool({ view }) {
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                 <div style={{ gridColumn: 'span 2' }}>
-                  <div style={labelStyle}>Name</div>
-                  <input type="text" style={inputStyle} value={styleForm.name} onChange={e => setStyleForm({...styleForm, name: e.target.value})} />
+                  <div style={labelStyle}>{t.draw.config.name}</div>
+                  <input type="text" style={inputStyle(isAR)} value={styleForm.name} onChange={e => setStyleForm({...styleForm, name: e.target.value})} />
                 </div>
               </div>
               
               <div style={{ marginBottom: '16px' }}>
-                <div style={labelStyle}>Description</div>
+                <div style={labelStyle}>{t.draw.config.description}</div>
                 <textarea 
-                  style={{...inputStyle, height: '80px', padding: '12px', resize: 'none'}} 
+                  style={{...inputStyle(isAR), height: '80px', padding: '12px', resize: 'none'}} 
                   value={styleForm.description} 
                   onChange={e => setStyleForm({...styleForm, description: e.target.value})} 
                 />
@@ -443,45 +429,45 @@ export default function DrawTool({ view }) {
 
               {activeMode === 'text' && (
                 <div style={{ marginBottom: '16px' }}>
-                  <div style={labelStyle}>Annotation Text</div>
-                  <input type="text" style={inputStyle} value={styleForm.text} onChange={e => setStyleForm({...styleForm, text: e.target.value})} />
+                  <div style={labelStyle}>{t.draw.config.annotationText}</div>
+                  <input type="text" style={inputStyle(isAR)} value={styleForm.text} onChange={e => setStyleForm({...styleForm, text: e.target.value})} />
                 </div>
               )}
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                 <div>
-                  <div style={labelStyle}>Fill Color</div>
+                  <div style={labelStyle}>{t.draw.config.fillColor}</div>
                   <div style={{ position: 'relative' }}>
-                    <input type="color" style={{...inputStyle, padding: '2px', cursor: 'pointer'}} value={styleForm.color} onChange={e => setStyleForm({...styleForm, color: e.target.value})} />
+                    <input type="color" style={{...inputStyle(isAR), padding: '2px', cursor: 'pointer'}} value={styleForm.color} onChange={e => setStyleForm({...styleForm, color: e.target.value})} />
                   </div>
                 </div>
                 <div>
-                  <div style={labelStyle}>Opacity: {(styleForm.opacity * 100).toFixed(0)}%</div>
+                  <div style={labelStyle}>{t.draw.config.opacity}: {(styleForm.opacity * 100).toFixed(0)}%</div>
                   <input type="range" min="0" max="1" step="0.1" value={styleForm.opacity} onChange={e => setStyleForm({...styleForm, opacity: parseFloat(e.target.value)})} style={{ width: '100%', height: '36px', accentColor: DS.primary }} />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                 <div>
-                  <div style={labelStyle}>Outline Color</div>
-                  <input type="color" style={{...inputStyle, padding: '2px', cursor: 'pointer'}} value={styleForm.outlineColor} onChange={e => setStyleForm({...styleForm, outlineColor: e.target.value})} />
+                  <div style={labelStyle}>{t.draw.config.outlineColor}</div>
+                  <input type="color" style={{...inputStyle(isAR), padding: '2px', cursor: 'pointer'}} value={styleForm.outlineColor} onChange={e => setStyleForm({...styleForm, outlineColor: e.target.value})} />
                 </div>
                 <div>
-                  <div style={labelStyle}>Outline Width</div>
-                  <input type="number" style={inputStyle} min="1" max="20" value={styleForm.outlineWidth} onChange={e => setStyleForm({...styleForm, outlineWidth: parseInt(e.target.value)})} />
+                  <div style={labelStyle}>{t.draw.config.outlineWidth}</div>
+                  <input type="number" style={inputStyle(isAR)} min="1" max="20" value={styleForm.outlineWidth} onChange={e => setStyleForm({...styleForm, outlineWidth: parseInt(e.target.value)})} />
                 </div>
               </div>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
                 <div>
-                  <div style={labelStyle}>Symbol Size</div>
-                  <input type="number" style={inputStyle} min="1" max="100" value={styleForm.size} onChange={e => setStyleForm({...styleForm, size: parseInt(e.target.value)})} />
+                  <div style={labelStyle}>{t.draw.config.symbolSize}</div>
+                  <input type="number" style={inputStyle(isAR)} min="1" max="100" value={styleForm.size} onChange={e => setStyleForm({...styleForm, size: parseInt(e.target.value)})} />
                 </div>
                 <div>
-                  <div style={labelStyle}>Units</div>
-                  <select style={inputStyle} defaultValue="pixels">
-                    <option value="pixels">Pixels</option>
-                    <option value="points">Points</option>
+                  <div style={labelStyle}>{t.draw.config.units}</div>
+                  <select style={inputStyle(isAR)} defaultValue="pixels">
+                    <option value="pixels">{t.draw.config.pixels}</option>
+                    <option value="points">{t.draw.config.points}</option>
                   </select>
                 </div>
               </div>
@@ -495,13 +481,13 @@ export default function DrawTool({ view }) {
           <div style={{ marginBottom: '20px', border: `1px solid ${DS.border}`, borderRadius: '12px', overflow: 'hidden', background: '#FFFFFF' }}>
             {drawings.length === 0 ? (
               <div style={{ padding: '40px 16px', textAlign: 'center' }}>
-                <div style={{ fontSize: '14px', color: DS.textSecondary }}>No drawings managed yet.</div>
+                <div style={{ fontSize: '14px', color: DS.textSecondary }}>{t.draw.table.noDrawings}</div>
               </div>
             ) : (
               <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                 <thead>
                   <tr style={{ background: '#F0F9FF' }}>
-                    <th style={{ ...tableHeader, width: 'auto', paddingLeft: '12px' }}>
+                    <th style={{ ...tableHeader(isAR), width: 'auto', paddingLeft: '12px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <input 
                           type="checkbox" 
@@ -514,11 +500,13 @@ export default function DrawTool({ view }) {
                           }}
                           checked={drawings.length > 0 && Object.keys(selectedDrawings).length === drawings.length}
                         />
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Name</span>
+                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.draw.table.name}</span>
                       </div>
                     </th>
-                    <th style={{ ...tableHeader, textAlign: 'center', width: '46px', padding: '12px 8px' }}>Symbol</th>
-                    <th style={{ ...tableHeader, textAlign: 'right', width: '105px', paddingRight: '12px', fontSize: '13px' }}>{drawings.length} {drawings.length === 1 ? 'Drawing' : 'Drawings'}</th>
+                    <th style={{ ...tableHeader(isAR), textAlign: 'center', width: '46px', padding: '12px 8px' }}>{t.draw.table.symbol}</th>
+                    <th style={{ ...tableHeader(isAR), width: '105px', paddingRight: '12px', fontSize: '13px' }}>
+                      {drawings.length} {drawings.length === 1 ? t.draw.table.drawingCount : t.draw.table.drawingsCount}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -556,8 +544,8 @@ export default function DrawTool({ view }) {
                         <td style={{ padding: '12px 0', textAlign: 'center', width: '46px' }}>
                           <div style={shapeStyle} />
                         </td>
-                        <td style={{ padding: '12px 12px 12px 0px', textAlign: 'right', width: '105px' }}>
-                          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                        <td style={{ padding: '12px 12px 12px 0px', width: '105px' }}>
+                          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', paddingRight: '4px' }}>
                             <button onClick={() => handleEditGraphic(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Edit"><Edit2 size={16} /></button>
                             <button onClick={() => handleZoom(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Zoom"><ZoomIn size={16} /></button>
                             <button onClick={() => handleDuplicate(item)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: DS.textSecondary, padding: 0 }} title="Duplicate"><Copy size={16} /></button>
@@ -578,16 +566,16 @@ export default function DrawTool({ view }) {
       {/* ── FIXED FOOTER ── */}
       <div style={{ padding: '16px 0', borderTop: `1px solid ${DS.borderLight}`, display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
         {activeTab === 'draw' && activeMode && (
-          <button style={btnSecondary} onClick={() => setActiveMode(null)}>Cancel</button>
+          <button style={btnSecondary(isAR)} onClick={() => setActiveMode(null)}>{t.draw.footer.cancel}</button>
         )}
         
         {activeTab === 'styles' && drawings.length > 0 && (
           <>
-            <button style={btnDangerLine} onClick={deleteSelectedDrawings}>
-              <Trash2 size={16} /> Delete Selected
+            <button style={btnDangerLine(isAR)} onClick={deleteSelectedDrawings}>
+              <Trash2 size={16} /> {t.draw.footer.deleteSelected}
             </button>
-            <button style={btnPrimary(false)} onClick={exportGeoJSON}>
-              <Download size={16} /> Export
+            <button style={btnPrimary(false, isAR)} onClick={exportGeoJSON}>
+              <Download size={16} /> {t.draw.footer.export}
             </button>
           </>
         )}

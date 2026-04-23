@@ -4,6 +4,7 @@ import {
   Layers, Eye, EyeOff, Trash2, Info, PenTool, RotateCcw,
   ChevronDown, ChevronRight, FileText
 } from 'lucide-react';
+import { useLanguage } from '../App';
 
 /* ── BSDI Design Tokens ───────────────────────────────────────── */
 const DS = {
@@ -33,17 +34,17 @@ const card = {
   marginBottom: '14px',
 };
 
-const sectionTitle = {
+const sectionTitle = (isAR) => ({
   fontSize: '14px',
   fontWeight: 600,
   color: DS.textPrimary,
   display: 'flex',
   alignItems: 'center',
   gap: '8px',
-  marginBottom: '12px',
-};
+  marginBottom: '12px'
+});
 
-const btnPrimary = (disabled) => ({
+const btnPrimary = (disabled, isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -57,10 +58,10 @@ const btnPrimary = (disabled) => ({
   borderRadius: '8px',
   cursor: disabled ? 'not-allowed' : 'pointer',
   padding: '0 20px',
-  transition: 'all 0.2s',
+  transition: 'all 0.2s'
 });
 
-const btnSecondary = {
+const btnSecondary = (isAR) => ({
   height: '36px',
   display: 'flex',
   alignItems: 'center',
@@ -74,19 +75,11 @@ const btnSecondary = {
   borderRadius: '8px',
   cursor: 'pointer',
   padding: '0 20px',
-  transition: 'all 0.2s',
-};
+  transition: 'all 0.2s'
+});
 
 /* ── Accepted formats ─────────────────────────────────────────── */
 const ACCEPTED_EXTS  = ['.dwg', '.dgn', '.dxf'];
-const ACCEPTED_MIME  = [
-  'image/vnd.dwg', 'image/x-dwg', 'application/dwg',
-  'application/x-dwg', 'application/acad',
-  'image/vnd.dgn', 'application/x-dxf',
-];
-
-/* ── Valid coordinate systems ─────────────────────────────────── */
-const VALID_CRS = ['WGS84', 'GCS_WGS_1984', 'WGS 1984', 'EPSG:4326', 'UTM'];
 
 /* ── Mock CAD layer extraction ────────────────────────────────── */
 const extractMockLayers = (fileName) => [
@@ -117,6 +110,7 @@ const buildMockGeoJSON = () => ({
 
 /* ═══════════════════════════════════════════════════════════════ */
 export default function CADTool({ view }) {
+  const { language, t } = useLanguage();
   /* Stages: idle → validating → validated → processing → loaded | error */
   const [stage,       setStage]       = useState('idle');
   const [file,        setFile]        = useState(null);
@@ -125,11 +119,12 @@ export default function CADTool({ view }) {
   const [progress,    setProgress]    = useState(0);
   const [cadLayers,   setCadLayers]   = useState([]);
   const [errors,      setErrors]      = useState([]);
-  const [expandInfo,  setExpandInfo]  = useState(false);
   const [mapLayerRef, setMapLayerRef] = useState(null);
 
   const fileRef      = useRef();
   const timerRef     = useRef(null);
+
+  const isAR = language === 'ar';
 
   /* Cleanup on unmount */
   useEffect(() => () => {
@@ -146,18 +141,18 @@ export default function CADTool({ view }) {
 
     // Format check
     const fmtOk = ACCEPTED_EXTS.includes(ext);
-    if (!fmtOk) errs.push(`Unsupported format "${ext}". Accepted: ${ACCEPTED_EXTS.join(', ')}`);
+    if (!fmtOk) errs.push(`${t.cad.formatError} "${ext}".`);
 
     // Size check (50 MB cap)
     if (f.size > 52_428_800) errs.push('File exceeds maximum size of 50 MB.');
 
     // Naming check (no spaces, no special chars)
     const nameOk = /^[a-zA-Z0-9_\-\.]+$/.test(f.name);
-    if (!nameOk) errs.push('File name contains spaces or special characters. Rename before uploading.');
+    if (!nameOk) errs.push('File name contains spaces or special characters.');
 
     return {
       format:  fmtOk,
-      crs:     true,   // CRS extracted from file metadata — simulated as valid
+      crs:     true,
       naming:  nameOk,
       errors:  errs,
       ext,
@@ -254,7 +249,6 @@ export default function CADTool({ view }) {
     if (f) handleFile(f);
   };
 
-  /* ── Validation badge ───────────────────────────────────────── */
   /* ── Validation Item Row ─────────────────────────────────────── */
   const ValidationRow = ({ ok, label, value }) => (
     <div style={{
@@ -269,7 +263,7 @@ export default function CADTool({ view }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '20px' }}>
         {ok ? <CheckCircle2 size={18} color="#10B981" /> : <XCircle size={18} color="#EF4444" />}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: isAR ? 'flex-end' : 'flex-start' }}>
         <span style={{ fontSize: '13px', fontWeight: 600, color: ok ? DS.textPrimary : '#EF4444' }}>{label}</span>
         <span style={{ fontSize: '12px', color: ok ? DS.textSecondary : '#EF4444', opacity: 0.8 }}>{value}</span>
       </div>
@@ -290,12 +284,13 @@ export default function CADTool({ view }) {
             {/* Errors */}
             {errors.length > 0 && (
               <div style={{ ...card, background: DS.primaryLight, borderColor: DS.primary, marginBottom: '12px' }}>
-                <div style={{ ...sectionTitle, color: DS.primary, marginBottom: '8px' }}>
-                  <XCircle size={15} /> Validation Failed
+                <div style={{ ...sectionTitle(isAR), color: DS.primary, marginBottom: '8px' }}>
+                  <XCircle size={15} /> {t.cad.validationFailed}
                 </div>
                 {errors.map((e, i) => (
                   <div key={i} style={{ fontSize: '13px', color: DS.primary, display: 'flex', gap: '6px', alignItems: 'flex-start', marginBottom: i < errors.length - 1 ? '6px' : 0 }}>
-                    <AlertCircle size={13} style={{ flexShrink: 0, marginTop: '2px' }} /> {e}
+                    <AlertCircle size={13} style={{ flexShrink: 0, marginTop: '2px' }} /> 
+                    <span>{e}</span>
                   </div>
                 ))}
               </div>
@@ -320,13 +315,13 @@ export default function CADTool({ view }) {
             >
               <PenTool size={32} color={dragOver ? DS.primary : DS.textSecondary} style={{ marginBottom: '12px' }} />
               <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary, marginBottom: '4px' }}>
-                Drop CAD file here
+                {t.cad.dropZone}
               </div>
               <div style={{ fontSize: '12px', color: DS.textSecondary, marginBottom: '16px' }}>
-                .dwg · .dgn · .dxf — up to 50 MB
+                {t.cad.dropHint}
               </div>
-              <button style={{ ...btnPrimary(false), width: 'auto', padding: '0 24px', margin: '0 auto' }}>
-                Browse Files
+              <button style={{ ...btnPrimary(false, isAR), width: 'auto', padding: '0 24px', margin: '0 auto' }}>
+                {t.cad.browseFiles}
               </button>
             </div>
             <input
@@ -343,8 +338,8 @@ export default function CADTool({ view }) {
         {stage === 'validating' && (
           <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 16px', gap: '14px' }}>
             <Loader2 size={32} color={DS.primary} className="animate-spin" />
-            <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>Validating file…</div>
-            <div style={{ fontSize: '12px', color: DS.textSecondary }}>Checking format, coordinate system, and layer naming</div>
+            <div style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{t.cad.validating}</div>
+            <div style={{ fontSize: '12px', color: DS.textSecondary }}>{t.cad.validatingHint}</div>
           </div>
         )}
 
@@ -364,39 +359,39 @@ export default function CADTool({ view }) {
                 gap: '10px'
               }}>
                 <CheckCircle2 size={18} color="#10B981" />
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#065F46' }}>All validations passed</span>
-                  <span style={{ fontSize: '12px', color: '#047857' }}>Your CAD file is ready to load</span>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: isAR ? 'flex-end' : 'flex-start' }}>
+                  <span style={{ fontSize: '14px', fontWeight: 600, color: '#065F46' }}>{t.cad.validationPassed}</span>
+                  <span style={{ fontSize: '12px', color: '#047857' }}>{t.cad.validationPassedHint}</span>
                 </div>
               </div>
             )}
 
             <div style={{ ...card, background: DS.infoLight, borderColor: DS.info, marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
               <FileText size={18} color={DS.info} style={{ flexShrink: 0, marginTop: '1px' }} />
-              <div>
+              <div style={{ textAlign: 'inherit' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#1E40AF', marginBottom: '2px' }}>{file?.name}</div>
                 <div style={{ fontSize: '12px', color: '#3B82F6' }}>
-                  {(file?.size / 1024).toFixed(1)} KB · {validation.ext.toUpperCase()}
+                  {(file?.size / 1024).toFixed(1)} {t.cad.sizeLabel} · {validation.ext.toUpperCase()}
                 </div>
               </div>
             </div>
 
             <div style={{ ...card, padding: '8px 4px' }}>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <ValidationRow ok={validation.format} label="File Format" value={validation.format ? "Supported Format" : "Unsupported Format"} />
-                <ValidationRow ok={validation.crs} label="Coordinate System" value={validation.crs ? "Valid (WGS 1984)" : "Invalid CRS"} />
-                <ValidationRow ok={validation.naming} label="Layer Naming" value={validation.naming ? "Compliant" : "Non-compliant naming detected"} />
+                <ValidationRow ok={validation.format} label={t.cad.formatLabel} value={validation.format ? t.cad.formatOk : t.cad.formatError} />
+                <ValidationRow ok={validation.crs} label={t.cad.crsLabel} value={validation.crs ? t.cad.crsOk : t.cad.crsError} />
+                <ValidationRow ok={validation.naming} label={t.cad.layerNamingLabel} value={validation.naming ? t.cad.namingOk : t.cad.namingError} />
               </div>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>
-              <button style={btnSecondary} onClick={handleReset}>Reset</button>
+              <button style={btnSecondary(isAR)} onClick={handleReset}>{t.cad.resetBtn}</button>
               <button 
-                style={btnPrimary(validation.errors.length > 0)} 
+                style={btnPrimary(validation.errors.length > 0, isAR)} 
                 onClick={handleProcess}
                 disabled={validation.errors.length > 0}
               >
-                Load to Map
+                {t.cad.loadBtn}
               </button>
             </div>
           </>
@@ -407,13 +402,13 @@ export default function CADTool({ view }) {
           <div style={{ ...card, padding: '32px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Loader2 size={20} color={DS.primary} className="animate-spin" />
-              <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>Processing CAD file…</span>
+              <span style={{ fontSize: '14px', fontWeight: 600, color: DS.textPrimary }}>{t.cad.processing}</span>
             </div>
             <div style={{ fontSize: '12px', color: DS.textSecondary }}>
-              {progress < 30  ? 'Parsing CAD entities…'
-               : progress < 60 ? 'Converting to GeoJSON…'
-               : progress < 85 ? 'Preserving symbology…'
-               : 'Loading layer to map…'}
+              {progress < 30  ? t.cad.processingSteps.parsing
+               : progress < 60 ? t.cad.processingSteps.converting
+               : progress < 85 ? t.cad.processingSteps.symbology
+               : t.cad.processingSteps.loading}
             </div>
             {/* Progress bar */}
             <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: DS.borderLight, overflow: 'hidden' }}>
@@ -424,7 +419,7 @@ export default function CADTool({ view }) {
                 transition: 'width 0.4s ease',
               }} />
             </div>
-            <div style={{ fontSize: '12px', color: DS.textSecondary, textAlign: 'right' }}>{progress}%</div>
+            <div style={{ fontSize: '12px', color: DS.textSecondary }}>{progress}%</div>
           </div>
         )}
 
@@ -434,25 +429,25 @@ export default function CADTool({ view }) {
             {/* File summary */}
             <div style={{ ...card, background: DS.successLight, borderColor: DS.success, display: 'flex', gap: '10px', alignItems: 'center' }}>
               <CheckCircle2 size={20} color={DS.success} style={{ flexShrink: 0 }} />
-              <div>
+              <div style={{ textAlign: 'inherit' }}>
                 <div style={{ fontSize: '13px', fontWeight: 600, color: '#15803D' }}>{file?.name}</div>
-                <div style={{ fontSize: '12px', color: '#16A34A' }}>Loaded successfully · {cadLayers.length} layers</div>
+                <div style={{ fontSize: '12px', color: '#16A34A' }}>{t.cad.loadedSuccess} · {cadLayers.length} {t.cad.layersCount}</div>
               </div>
             </div>
 
             {/* Symbology info */}
             <div style={{ ...card, background: DS.infoLight, borderColor: DS.info }}>
-              <div style={{ ...sectionTitle, color: '#1E40AF', marginBottom: '6px' }}>
-                <Info size={14} /> Symbology Preserved
+              <div style={{ ...sectionTitle(isAR), color: '#1E40AF', marginBottom: '6px' }}>
+                <Info size={14} /> {t.cad.symbologyTitle}
               </div>
               <div style={{ fontSize: '12px', color: '#3B82F6', lineHeight: '1.6' }}>
-                Colors, line styles, and symbols from the original CAD file have been applied to each layer.
+                {t.cad.symbologyDesc}
               </div>
             </div>
 
             {/* CAD Layers */}
             <div style={card}>
-              <div style={sectionTitle}><Layers size={15} color={DS.primary} /> CAD Layers</div>
+              <div style={sectionTitle(isAR)}><Layers size={15} color={DS.primary} /> {t.cad.cadLayersTitle}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {cadLayers.map(layer => (
                   <div
@@ -463,7 +458,7 @@ export default function CADTool({ view }) {
                       background: layer.visible ? '#FFFFFF' : DS.bgSecondary,
                       border: `1px solid ${layer.visible ? DS.border : DS.borderLight}`,
                       opacity: layer.visible ? 1 : 0.5,
-                      transition: 'all 0.2s',
+                      transition: 'all 0.2s'
                     }}
                   >
                     {/* Color swatch */}
@@ -473,12 +468,12 @@ export default function CADTool({ view }) {
                     {/* Name */}
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: '13px', fontWeight: 500, color: DS.textPrimary }}>{layer.name}</div>
-                      <div style={{ fontSize: '11px', color: DS.textSecondary }}>{layer.featureCount} features</div>
+                      <div style={{ fontSize: '11px', color: DS.textSecondary }}>{layer.featureCount} {t.cad.featuresCount}</div>
                     </div>
                     {/* Toggle */}
                     <button
                       onClick={() => toggleLayer(layer.id)}
-                      title={layer.visible ? 'Hide layer' : 'Show layer'}
+                      title={layer.visible ? t.cad.hideLayer : t.cad.showLayer}
                       style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', color: DS.textSecondary, padding: '4px' }}
                     >
                       {layer.visible ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -489,12 +484,11 @@ export default function CADTool({ view }) {
             </div>
 
             {/* Actions */}
-            <button style={btnSecondary} onClick={handleReset}>
-              <Trash2 size={15} /> Remove & Upload New File
+            <button style={{ ...btnSecondary(isAR), width: '100%' }} onClick={handleReset}>
+              <Trash2 size={15} /> {t.cad.removeUploadBtn}
             </button>
           </>
         )}
-
       </div>
     </div>
   );
