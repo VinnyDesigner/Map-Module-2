@@ -3,15 +3,19 @@ import Header from './components/Header';
 import Toolbar from './components/Toolbar';
 import RightPanel from './components/RightPanel';
 import MapComponent from './components/MapComponent';
+import SearchViewModel from '@arcgis/core/widgets/Search/SearchViewModel';
 
 /**
  * App Component - Professional GIS Layout with Top Header, Left Toolbar and Right Glass Panel
  */
 function App() {
+  console.log("App component rendering...");
   const [activePanel, setActivePanel] = useState('layers');
+  console.log("Header component rendering...");
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const initialLayersRef = useRef(null);
   const [mapView, setMapView] = useState(null);
+  const searchVMRef = useRef(null);
 
   const [layers, setLayers] = useState([
     { id: 'healthservices', name: 'Healthservices', visible: true },
@@ -181,6 +185,27 @@ function App() {
     }
   };
 
+  // Initialize SearchViewModel
+  React.useEffect(() => {
+    if (mapView) {
+      searchVMRef.current = new SearchViewModel({
+        view: mapView
+      });
+    }
+    return () => {
+      if (searchVMRef.current) {
+        searchVMRef.current.destroy();
+        searchVMRef.current = null;
+      }
+    };
+  }, [mapView]);
+
+  const handleGlobalSearch = (text) => {
+    if (searchVMRef.current && text) {
+      searchVMRef.current.search(text);
+    }
+  };
+
   const handleToggleLayer = (id, visible) => {
     const setAllChildrenVisible = (nodes, isVisible) => {
       return nodes.map(node => ({
@@ -220,7 +245,7 @@ function App() {
   return (
     <div className="app-container">
       <div className="layout-container">
-        <Header />
+        <Header onSearch={handleGlobalSearch} />
         
         <div className="inner-layout">
           {/* Sidebar Area */}

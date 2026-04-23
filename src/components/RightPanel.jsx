@@ -103,9 +103,10 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
             display: 'flex',
             alignItems: 'center',
           }}>
-            <Search size={15} color="#9CA3AF" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
+            <Search size={15} color="#6B7280" style={{ position: 'absolute', left: '10px', pointerEvents: 'none' }} />
             <input
               type="text"
+              className="layer-search-input"
               placeholder="Search layers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -113,15 +114,22 @@ const RightPanel = ({ activePanel, onClose, layers, onToggleLayer, onResetLayers
                 width: '100%',
                 height: '34px',
                 padding: '0 12px 0 32px',
-                background: 'transparent',
+                background: 'rgba(0, 0, 0, 0.03)',
                 border: 'none',
                 borderBottom: '1px solid #E5E7EB',
                 fontSize: '13px',
                 outline: 'none',
                 color: '#111827',
                 boxSizing: 'border-box',
+                borderRadius: '4px',
               }}
             />
+            <style>
+              {`
+                .layer-search-input::placeholder { color: #9CA3AF !important; opacity: 1; }
+                .layer-search-input { color: #111827 !important; }
+              `}
+            </style>
           </div>
         </div>
       )}

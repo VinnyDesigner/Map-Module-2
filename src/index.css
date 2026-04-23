@@ -211,43 +211,6 @@ h1, h2, h3, h4, h5, h6 { font-weight: 600; }
   white-space: nowrap;
 }
 
-/* Header Action Items */
-.header-search {
-  display: flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 10px;
-  padding: 0 12px;
-  height: 32px;
-  width: 240px;
-  transition: all 0.2s;
-}
-
-.header-search:focus-within {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.search-icon {
-  color: rgba(255, 255, 255, 0.8);
-  margin-right: 8px;
-}
-
-.search-input {
-  background: transparent;
-  border: none;
-  color: #FFFFFF;
-  font-size: 14px;
-  width: 100%;
-  outline: none;
-}
-
-.search-input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
 
 .header-actions {
   display: flex;
