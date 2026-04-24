@@ -110,6 +110,8 @@ export const translations = {
     },
     mapInfo: {
       scale: "Scale",
+      view2D: "2D View",
+      view3D: "3D View",
     },
     identify: {
       setup: {
@@ -459,6 +461,8 @@ export const translations = {
     },
     mapInfo: {
       scale: "مقياس الرسم",
+      view2D: "عرض ثنائي الأبعاد",
+      view3D: "عرض ثلاثي الأبعاد",
     },
     identify: {
       setup: {
